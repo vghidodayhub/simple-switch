@@ -1,5 +1,5 @@
 import type { GlobalEvent, GlobalEventFormat } from "@/types/global-events";
-import { eventSchemaDate, eventSchemaUrl } from "@/lib/event-schema-values";
+import { eventSchemaDate, eventSchemaUrl } from "./event-schema-values.js";
 
 export function canPubliclyReadGlobalEvent(
   event: Pick<GlobalEvent, "status" | "is_verified">,
@@ -64,10 +64,26 @@ export type GlobalEventSchemaLocation = {
   countryName?: string | null;
 };
 
+/**
+ * Whether tickets or places can still be taken: not cancelled, not over, and
+ * the registration deadline (when one is listed) has not passed.
+ */
+export function isGlobalEventBookable(
+  event: Pick<GlobalEvent, "lifecycle_status" | "registration_deadline" | "starts_at" | "ends_at">,
+  now: number = Date.now(),
+): boolean {
+  if (event.lifecycle_status === "cancelled") return false;
+  const deadline = Date.parse(event.registration_deadline || "");
+  if (Number.isFinite(deadline) && deadline < now) return false;
+  const end = Date.parse(event.ends_at || event.starts_at || "");
+  return !(Number.isFinite(end) && end < now);
+}
+
 export function buildGlobalEventJsonLd(
   event: GlobalEvent,
   canonicalUrl: string,
   locationNames: GlobalEventSchemaLocation = {},
+  now: number = Date.now(),
 ): Record<string, unknown> | null {
   if (!canPubliclyReadGlobalEvent(event)) return null;
 
@@ -133,6 +149,10 @@ export function buildGlobalEventJsonLd(
         ? { priceCurrency: event.currency_code }
         : {}),
       ...(officialUrl ? { url: officialUrl } : {}),
+      // Google requires availability on every Event offer.
+      availability: isGlobalEventBookable(event, now)
+        ? "https://schema.org/InStock"
+        : "https://schema.org/SoldOut",
     };
   }
   return schema;

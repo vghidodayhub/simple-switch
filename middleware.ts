@@ -2,6 +2,7 @@ import { DEAD_URLS } from "./src/lib/dead-urls.js";
 import { WEB3_HUBS, isWeb3Slug, web3HubForSlug } from "./src/lib/web3-links.js";
 import { isCrawler, renderArticleHtml, type CrawlerArticle, type CrawlerAuthor } from "./src/lib/crawler-html.js";
 import { SITE_URL, articleCanonicalUrl } from "./src/lib/site-url.js";
+import { renderGlobalEventHtml, renderHackathonHtml } from "./src/lib/crawler-event-html.js";
 
 
 /**
@@ -191,6 +192,64 @@ async function articleForCrawler(request: Request, slug: string, sectionPath: st
   }
 }
 
+const EVENT_RE = /^\/events\/([a-z0-9][a-z0-9-]*)\/?$/;
+const HACKATHON_RE = /^\/hackathons\/([a-z0-9][a-z0-9-]*)\/?$/;
+
+async function publicRows<T>(query: string): Promise<T[] | null> {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${query}`, {
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+  });
+  if (!res.ok) return null;
+  const rows = await res.json();
+  return Array.isArray(rows) ? (rows as T[]) : null;
+}
+
+function crawlerPage(html: string | null) {
+  if (!html) return undefined;
+  return new Response(html, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "public, max-age=0, must-revalidate",
+      Vary: "User-Agent",
+      "X-Event-Prerender": "1",
+    },
+  });
+}
+
+/**
+ * Crawlers receive a standalone event or hackathon page (own title, canonical
+ * and Event markup) instead of the shared app shell. Only published, verified
+ * rows are rendered; an unknown slug (a country hub, a removed event) or any
+ * failure returns undefined, which fails open to the app.
+ */
+async function listingForCrawler(request: Request, kind: "event" | "hackathon", slug: string) {
+  if (!isCrawler(request.headers?.get?.("user-agent"))) return undefined;
+  try {
+    const table = kind === "event" ? "global_events" : "hackathons";
+    const rows = await publicRows<any>(
+      `${table}?select=*&status=eq.published&is_verified=is.true&slug=eq.${encodeURIComponent(slug)}&limit=1`,
+    );
+    const row = rows?.[0];
+    if (!row || row.slug !== slug) return undefined;
+    if (kind === "hackathon") return crawlerPage(renderHackathonHtml(row));
+
+    const [cities, countries] = await Promise.all([
+      row.city_id && /^[0-9a-f-]{36}$/i.test(row.city_id)
+        ? publicRows<{ city_name?: string }>(`event_cities?select=city_name&id=eq.${row.city_id}&limit=1`).catch(() => null)
+        : null,
+      row.country_code && /^[A-Z]{2}$/.test(row.country_code)
+        ? publicRows<{ name?: string }>(`event_countries?select=name&iso_code=eq.${row.country_code}&limit=1`).catch(() => null)
+        : null,
+    ]);
+    return crawlerPage(
+      renderGlobalEventHtml(row, { cityName: cities?.[0]?.city_name, countryName: countries?.[0]?.name }),
+    );
+  } catch {
+    return undefined;
+  }
+}
+
 export default async function middleware(request: Request) {
   const { pathname } = new URL(request.url);
   let decoded = pathname;
@@ -264,6 +323,12 @@ export default async function middleware(request: Request) {
     if (found.state === "found") return articleForCrawler(request, w[2], found.canonicalPath);
     return undefined;
   }
+
+  // 2d. Event and hackathon detail pages: crawlers get the page's own head and markup.
+  const eventPage = decoded.match(EVENT_RE);
+  if (eventPage) return listingForCrawler(request, "event", eventPage[1]);
+  const hackathonPage = decoded.match(HACKATHON_RE);
+  if (hackathonPage) return listingForCrawler(request, "hackathon", hackathonPage[1]);
 
   // 2c. A missing AMP story must not fall through to the SPA's 200 response.
   const ampStory = decoded.match(AMP_STORY_RE);

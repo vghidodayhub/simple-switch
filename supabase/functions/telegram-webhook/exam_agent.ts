@@ -17,6 +17,7 @@ import { adminTelegramIds, aiKey, bulletinToken } from '../_shared/connector_key
 import { discoverIssue, imageSize } from './image_size.ts';
 import PLAN from './exam_plan.json' with { type: 'json' };
 import { SIBLING_WORDS, examPattern, matchesSibling, nextYearLabel, parseExamDraft } from './exam_rules.ts';
+import { proposeStory } from './web_story_agent.ts';
 export { matchesSibling, nextYearLabel };
 
 const SITE_URL = 'https://www.thebulletinbriefs.in';
@@ -374,7 +375,9 @@ export async function handleExamButton(supabase: SupabaseClient, cq: any, send: 
       pushNote = pe ? '\n⚠️ Push notification failed.' : '\n🔔 Push notification sent.';
     }
     await answer('Published ✅');
-    return edit(`✅ <b>Published</b> — ${escapeHtml(rows[0].title)}\n🔗 ${SITE_URL}/article/${escapeHtml(rows[0].slug)}\n🎓 Linked to ExamBriefs: ${escapeHtml(q.exam_name)}\n${ie ? '⚠️ Index request failed; the sitemap will pick it up.' : '📡 Sent to Google for indexing.'}${pushNote}`);
+    await edit(`✅ <b>Published</b> — ${escapeHtml(rows[0].title)}\n🔗 ${SITE_URL}/article/${escapeHtml(rows[0].slug)}\n🎓 Linked to ExamBriefs: ${escapeHtml(q.exam_name)}\n${ie ? '⚠️ Index request failed; the sitemap will pick it up.' : '📡 Sent to Google for indexing.'}${pushNote}`);
+    // Web Story card, only when the article has enough material for one (silent otherwise).
+    return proposeStory(supabase, send, cq.message?.chat?.id, q.article_id, true).catch((e) => console.error('exam story card failed', e));
   }
   return answer('Unknown action.');
 }

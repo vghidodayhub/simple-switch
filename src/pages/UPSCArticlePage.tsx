@@ -16,7 +16,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { generateUPSCArticlePDF } from "@/lib/upsc-pdf-generator";
 import { cleanInternalLinks } from "@/lib/clean-internal-links";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
+import { useTechEnhancements } from "@/components/tech/tech-article";
 import { AffiliateRecommendations } from "@/components/monetization/affiliate-recommendations";
 
 const UPSCArticlePage = () => {
@@ -25,6 +26,9 @@ const UPSCArticlePage = () => {
   const { data: relatedArticles = [] } = useUPSCArticles(categorySlug, 5);
   const { user } = useAuth();
   const safeContent = useMemo(() => cleanInternalLinks(article?.content || ""), [article?.content]);
+  // Diagrams and copy buttons for explainer-style articles (display-only; stored content is untouched).
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useTechEnhancements(bodyRef, !!safeContent, safeContent);
 
   const handleShare = async () => {
     if (navigator.share) {
@@ -176,7 +180,8 @@ const UPSCArticlePage = () => {
 
         {/* Content */}
         <div
-          className="prose prose-gray max-w-none
+          ref={bodyRef}
+          className="tech-body prose prose-gray max-w-none
             prose-headings:scroll-mt-20
             prose-h2:text-xl prose-h2:font-bold prose-h2:text-gray-900 prose-h2:mt-8 prose-h2:mb-4
             prose-h3:text-lg prose-h3:font-semibold prose-h3:text-gray-800 prose-h3:mt-6 prose-h3:mb-3

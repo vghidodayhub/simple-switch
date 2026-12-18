@@ -20,6 +20,8 @@ import {
   EXPLAINER_MIN_WORDS, explainerIssues, explainerSlug, externalLinks, internalLinkPaths, keepAllowedLinks,
   matchesPillar, parseExplainerDraft, unwrapLinks, type Bridge,
 } from './explainer_rules.ts';
+import { explainerPulseSkip } from './explainer_pacing.ts';
+import { proposeStory } from './web_story_agent.ts';
 
 const SITE_URL = 'https://www.thebulletinbriefs.in';
 const AI_MODEL = 'google/gemini-3.8-flash';
@@ -393,7 +395,39 @@ export async function handleExplainerButton(supabase: SupabaseClient, cq: any, s
       pushNote = pe ? '\n⚠️ Push notification failed.' : '\n🔔 Push notification sent.';
     }
     await answer('Published ✅');
-    return edit(`✅ <b>Published</b> — ${escapeHtml(rows[0].title)}\n🔗 ${SITE_URL}/article/${escapeHtml(rows[0].slug)}\n⚙️ ${escapeHtml(q.pillar_name)}\n${ie ? '⚠️ Index request failed; the sitemap will pick it up.' : '📡 Sent to Google for indexing.'}${pushNote}`);
+    await edit(`✅ <b>Published</b> — ${escapeHtml(rows[0].title)}\n🔗 ${SITE_URL}/article/${escapeHtml(rows[0].slug)}\n⚙️ ${escapeHtml(q.pillar_name)}\n${ie ? '⚠️ Index request failed; the sitemap will pick it up.' : '📡 Sent to Google for indexing.'}${pushNote}`);
+    // Companion Web Story: built free from the article and sent as its own review card.
+    return proposeStory(supabase, send, chatId, q.article_id).catch((e) => console.error('explainer story card failed', e));
   }
   return answer('Unknown action.');
+}
+
+/**
+ * Scheduled, paced drafting (pg_cron, daily). One draft per run: skips while a draft awaits
+ * review, within the daily gap, or after an AI credit error until an admin drafts manually.
+ */
+export async function explainerPulse(supabase: SupabaseClient, send: Send): Promise<Record<string, unknown>> {
+  const ids = await adminTelegramIds();
+  if (!ids.length) return { ok: false, skipped: 'no admins configured' };
+  const [{ count: awaitingReview }, { data: last }, { count: paused }, q] = await Promise.all([
+    supabase.from(TABLE).select('id', { count: 'exact', head: true }).in('status', ['drafted', 'drafting']),
+    supabase.from(TABLE).select('drafted_at').not('drafted_at', 'is', null).order('drafted_at', { ascending: false }).limit(1).maybeSingle(),
+    supabase.from(TABLE).select('id', { count: 'exact', head: true }).like('last_error', 'PAUSED:%'),
+    nextRow(supabase),
+  ]);
+  const skipped = explainerPulseSkip({ awaitingReview: awaitingReview ?? 0, lastDraftedAt: last?.drafted_at ?? null, paused: (paused ?? 0) > 0, backlog: q ? 1 : 0 });
+  if (skipped) return { ok: true, skipped };
+  try {
+    await draftRow(supabase, ids[0], send, q);
+    return { ok: true, drafted: q.code };
+  } catch (e) {
+    const msg = String((e as Error)?.message ?? e);
+    if (/402|403|credit|payment/i.test(msg)) {
+      await supabase.from(TABLE).update({ last_error: `PAUSED: ${msg.slice(0, 300)}` }).eq('id', q.id);
+      await send(ids[0], '⏸ Scheduled explainer drafting paused: AI credits/permission issue. Top up, then send /explainer next to resume.');
+    } else {
+      await send(ids[0], `⚠️ Scheduled explainer draft failed for <b>${escapeHtml(q.title)}</b>: ${escapeHtml(msg.slice(0, 300))}`);
+    }
+    return { ok: false, error: msg.slice(0, 200) };
+  }
 }

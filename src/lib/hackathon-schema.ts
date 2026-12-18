@@ -1,6 +1,6 @@
 import type { Hackathon } from "@/types/hackathons";
-import { isRegistrationOpen } from "@/lib/hackathon-utils";
-import { eventSchemaDate, eventSchemaUrl } from "@/lib/event-schema-values";
+import { isRegistrationOpen } from "./hackathon-utils.js";
+import { eventSchemaDate, eventSchemaUrl } from "./event-schema-values.js";
 
 export type HackathonSchemaEvent = Pick<Hackathon,
   "mode" | "event_start_date" | "event_end_date" | "entry_fee_inr" | "is_free_entry" |

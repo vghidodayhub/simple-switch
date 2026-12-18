@@ -23,7 +23,8 @@ import { CLUSTER_HELP, clusterPulse, handleClusterButton, handleClusterCommand }
 
 import { sameInternalLinks } from './exam_link_lock.ts';
 import { EXAM_HELP, examPulse, handleExamButton, handleExamCommand, handleExamPhoto } from './exam_agent.ts';
-import { EXPLAINER_HELP, handleExplainerButton, handleExplainerCommand, handleExplainerPhoto, isExplainerCallback } from './explainer_agent.ts';
+import { EXPLAINER_HELP, explainerPulse, handleExplainerButton, handleExplainerCommand, handleExplainerPhoto, isExplainerCallback } from './explainer_agent.ts';
+import { STORY_HELP, handleStoryButton, handleStoryCommand, isStoryCallback, storyPulse } from './web_story_agent.ts';
 import { CYCLE_COMMANDS, CYCLE_HELP, cyclePulse, handleCycleButton, handleCycleCommand, isCycleCallback, cycleCommandYear, type CycleDeps } from './cycle_agent.ts';
 import { EXAM_CATEGORY_SLUGS, EXAM_PARENT_SLUGS } from './exam_rules.ts';
 import { WEB3_HELP, handleWeb3Button, handleWeb3Command, web3WeekendPulse } from './web3_agent.ts';
@@ -68,6 +69,8 @@ const HELP = [
   '',
   EXPLAINER_HELP,
   '',
+  STORY_HELP,
+  '',
   CYCLE_HELP,
   '',
   WEB3_HELP,
@@ -94,6 +97,7 @@ const BOT_COMMANDS = [
   { command: 'event_pulse', description: 'Fetch new tech conferences for one-tap review' },
   { command: 'exam', description: 'Manage exam-topic article drafts' },
   { command: 'explainer', description: 'Manage how-it-works explainer drafts' },
+  { command: 'story', description: 'Get a free Web Story card for a published article' },
   ...CYCLE_COMMANDS,
   { command: 'cluster', description: 'Manage technology topic drafts' },
   { command: 'web3', description: 'Manage Web3 article reviews' },
@@ -1296,11 +1300,11 @@ export async function handleBulletin(req: Request): Promise<Response> {
 
   if (!safeEqual(req.headers.get('X-Telegram-Bot-Api-Secret-Token'), secret)) {
     // Scheduled trigger: requires the Vault token, idempotent (once per day), only messages the admins.
-    if (update?.action === 'pulse' || update?.action === 'scan' || update?.action === 'cluster_pulse' || update?.action === 'exam_pulse' || update?.action === 'web3_weekend' || update?.action === 'event_pulse' || update?.action === 'cycle_pulse') {
+    if (update?.action === 'pulse' || update?.action === 'scan' || update?.action === 'cluster_pulse' || update?.action === 'exam_pulse' || update?.action === 'explainer_pulse' || update?.action === 'story_pulse' || update?.action === 'web3_weekend' || update?.action === 'event_pulse' || update?.action === 'cycle_pulse') {
       const { data: valid } = await supabase.rpc('verify_article_maintenance_trigger', { candidate: String(update.trigger_token ?? '') });
       if (valid !== true) return new Response('Unauthorized', { status: 401 });
       // Run in the background so the scheduler's 5s HTTP timeout never cuts the scan off.
-      const job = (update.action === 'cycle_pulse' ? cyclePulse(supabase, cycleDeps) : update.action === 'scan' ? scanCycle() : update.action === 'cluster_pulse' ? clusterPulse(supabase, send) : update.action === 'exam_pulse' ? examPulse(supabase, send, examRefresh(supabase)) : update.action === 'web3_weekend' ? web3WeekendPulse(supabase, send) : update.action === 'event_pulse' ? (async () => runEventPulse(supabase, send, await adminTelegramIds()))() : dailyPulse())
+      const job = (update.action === 'cycle_pulse' ? cyclePulse(supabase, cycleDeps) : update.action === 'scan' ? scanCycle() : update.action === 'cluster_pulse' ? clusterPulse(supabase, send) : update.action === 'explainer_pulse' ? explainerPulse(supabase, send) : update.action === 'story_pulse' ? storyPulse(supabase, send) : update.action === 'exam_pulse' ? examPulse(supabase, send, examRefresh(supabase)) : update.action === 'web3_weekend' ? web3WeekendPulse(supabase, send) : update.action === 'event_pulse' ? (async () => runEventPulse(supabase, send, await adminTelegramIds()))() : dailyPulse())
         .catch((e) => console.error(`bulletin ${update.action} failed`, e));
       // @ts-ignore EdgeRuntime is available in Supabase Edge Functions
       if (typeof EdgeRuntime !== 'undefined') { EdgeRuntime.waitUntil(job); return ok({ ok: true, queued: update.action }); }
@@ -1347,7 +1351,7 @@ export async function handleBulletin(req: Request): Promise<Response> {
       else void review.catch((e) => console.error('hackathon review callback failed:', e));
       return ok();
     }
-    background(cq.message?.chat?.id, isExplainerCallback(cq.data) ? handleExplainerButton(supabase, cq, send, tg) : isExam ? handleExamButton(supabase, cq, send, tg, examRefresh(supabase)) : isWeb3 ? handleWeb3Button(supabase, cq, send, tg) : isCluster ? handleClusterButton(supabase, cq, send, tg) : handleButton(supabase, cq));
+    background(cq.message?.chat?.id, isStoryCallback(cq.data) ? handleStoryButton(supabase, cq, send, tg) : isExplainerCallback(cq.data) ? handleExplainerButton(supabase, cq, send, tg) : isExam ? handleExamButton(supabase, cq, send, tg, examRefresh(supabase)) : isWeb3 ? handleWeb3Button(supabase, cq, send, tg) : isCluster ? handleClusterButton(supabase, cq, send, tg) : handleButton(supabase, cq));
     return ok();
   }
 
@@ -1412,6 +1416,7 @@ export async function handleBulletin(req: Request): Promise<Response> {
     case '/cluster': background(chatId, handleClusterCommand(supabase, chatId, arg, send)); break;
     case '/exam': background(chatId, handleExamCommand(supabase, chatId, arg, send, tg, examRefresh(supabase))); break;
     case '/explainer': background(chatId, handleExplainerCommand(supabase, chatId, arg, send, tg)); break;
+    case '/story': background(chatId, Promise.resolve(handleStoryCommand(supabase, chatId, arg, send))); break;
     case '/help': case '/start': await send(chatId, HELP); break;
     case '/refresh':
       if (!arg) await send(chatId, 'Usage: /refresh &lt;article slug or link&gt;');

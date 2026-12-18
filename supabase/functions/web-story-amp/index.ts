@@ -10,6 +10,7 @@ interface WebStorySlide {
   image: string;
   text: string;
   subtext?: string;
+  label?: string;
   slideType?: 'cover' | 'content' | 'cta' | 'summary';
   ctaText?: string;
   ctaUrl?: string;
@@ -190,6 +191,7 @@ function generateAMPStory(story: WebStory, config: any, relatedStories: RelatedS
   const slidesHtml = story.slides.map((slide, index) => {
     const isCta = slide.slideType === 'cta';
     const isCover = slide.slideType === 'cover' || index === 0;
+    const isSummary = slide.slideType === 'summary';
     const autoAdvance = isCta ? '' : 'auto-advance-after="6s"';
     const altText = escapeHtml(slide.text || `${story.title} - Slide ${index + 1}`);
     
@@ -204,9 +206,10 @@ function generateAMPStory(story: WebStory, config: any, relatedStories: RelatedS
           alt="${altText}"
         ></amp-img>
       </amp-story-grid-layer>
-      <amp-story-grid-layer template="vertical" class="bottom">
-        <div class="${isCta ? 'cta-overlay' : 'text-overlay'}">
+      <amp-story-grid-layer template="vertical" class="${isSummary ? 'middle' : 'bottom'}">
+        <div class="${isCta ? 'cta-overlay' : isSummary ? 'summary-overlay' : 'text-overlay'}">
           ${isCover ? `<p class="publisher-tag">${escapeHtml(config.publisher_name)}</p>` : ''}
+          ${!isCover && slide.label ? `<p class="slide-label">${escapeHtml(slide.label)}</p>` : ''}
           ${slide.text ? `<h2>${escapeHtml(slide.text)}</h2>` : ''}
           ${slide.subtext ? `<p class="subtext">${escapeHtml(slide.subtext)}</p>` : ''}
           ${isCta && slide.ctaUrl ? `<a href="${escapeHtml(slide.ctaUrl)}" class="cta-button">${escapeHtml(slide.ctaText || 'Read More')}</a>` : ''}
@@ -352,6 +355,42 @@ ${JSON.stringify(structuredData, null, 2)}
       width: 100%;
     }
     
+    .middle {
+      align-content: center;
+      background: rgba(8,12,28,0.72);
+    }
+
+    .summary-overlay {
+      padding: 0 28px;
+      width: 100%;
+    }
+
+    .summary-overlay h2 {
+      color: #fff;
+      font-size: 30px;
+      font-weight: 800;
+      line-height: 1.2;
+      margin: 0 0 16px 0;
+    }
+
+    .summary-overlay .subtext {
+      font-size: 18px;
+      line-height: 1.55;
+    }
+
+    .slide-label {
+      display: inline-block;
+      background: #fff;
+      color: #0b1020;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      margin: 0 0 14px 0;
+    }
+
     .publisher-tag {
       color: rgba(255,255,255,0.8);
       font-size: 12px;

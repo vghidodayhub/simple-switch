@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildGlobalEventJsonLd,
+  isGlobalEventBookable,
   canPubliclyReadGlobalEvent,
   formatGlobalEventDateTime,
   formatGlobalEventPrice,
@@ -118,6 +119,21 @@ describe("global event structured data", () => {
       isAccessibleForFree: true,
       offers: { price: 0, priceCurrency: "INR" },
     });
+  });
+
+  it("marks every offer with availability: open while bookable, sold out once closed, over or cancelled", () => {
+    const url = "https://example.org/events/test";
+    const before = Date.parse("2026-01-10T00:00:00Z");
+    const after = Date.parse("2026-01-16T00:00:00Z");
+    const availability = (event: GlobalEvent, now: number) =>
+      (buildGlobalEventJsonLd(event, url, {}, now)?.offers as { availability?: string }).availability;
+
+    expect(availability(verifiedEvent, before)).toBe("https://schema.org/InStock");
+    expect(availability({ ...verifiedEvent, price_amount: 0 }, before)).toBe("https://schema.org/InStock");
+    expect(availability(verifiedEvent, after)).toBe("https://schema.org/SoldOut");
+    expect(availability({ ...verifiedEvent, registration_deadline: "2026-01-05T00:00:00Z" }, before)).toBe("https://schema.org/SoldOut");
+    expect(availability({ ...verifiedEvent, lifecycle_status: "cancelled" }, before)).toBe("https://schema.org/SoldOut");
+    expect(isGlobalEventBookable({ ...verifiedEvent, ends_at: null, registration_deadline: null }, before)).toBe(true);
   });
 
   it("never invents prices or performers for incomplete listings", () => {
