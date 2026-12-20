@@ -160,3 +160,84 @@ export function renderHackathonHtml(event: Hackathon): string | null {
     backLabel: "All hackathons",
   });
 }
+
+export type CrawlerEventLocation = {
+  country: { name: string; slug: string };
+  city?: { city_name: string; city_slug: string } | null;
+  events: Array<Pick<GlobalEvent, "slug" | "title" | "starts_at" | "ends_at" | "organizer_name">>;
+};
+
+/**
+ * First-response HTML for crawlers on country and city event pages. Title,
+ * description, canonical and breadcrumb match the ones the app sets; a
+ * location with no upcoming listing is marked noindex, as it is in the app.
+ */
+export function renderEventLocationHtml(location: CrawlerEventLocation, now: number = Date.now()): string | null {
+  const { country, city } = location;
+  if (!country?.slug || !country.name || (city && (!city.city_slug || !city.city_name))) return null;
+  const countryUrl = `${SITE_URL}/events/${encodeURIComponent(country.slug)}`;
+  const canonicalUrl = city ? `${countryUrl}/${encodeURIComponent(city.city_slug)}` : countryUrl;
+  const title = city
+    ? `Upcoming Events in ${city.city_name}, ${country.name} | TheBulletinBriefs`
+    : `Upcoming Student & Tech Events in ${country.name} | TheBulletinBriefs`;
+  const description = city
+    ? `Find upcoming verified student and technology events in ${city.city_name}, ${country.name}. Browse conferences, workshops, competitions, and hackathons.`
+    : `Find upcoming verified student and technology events across ${country.name}. Browse conferences, workshops, competitions, and hackathons.`;
+  const upcoming = (location.events || []).filter((event) => {
+    if (!event?.slug || !event.title) return false;
+    const end = Date.parse(event.ends_at || event.starts_at || "");
+    return Number.isNaN(end) || end >= now;
+  });
+  const crumbs = [
+    { name: "Global events", url: `${SITE_URL}/events` },
+    { name: country.name, url: countryUrl },
+    ...(city ? [{ name: city.city_name, url: canonicalUrl }] : []),
+  ];
+  const breadcrumb = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: crumbs.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      item: item.url,
+    })),
+  };
+  const head = [
+    `<meta name="description" content="${escapeHtml(description)}" />`,
+    `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`,
+    ...(upcoming.length === 0 ? [`<meta name="robots" content="noindex, follow" />`] : []),
+    `<meta property="og:title" content="${escapeHtml(title)}" />`,
+    `<meta property="og:description" content="${escapeHtml(description)}" />`,
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:url" content="${escapeHtml(canonicalUrl)}" />`,
+    `<meta property="og:image" content="${escapeHtml(DEFAULT_SHARE_IMAGE)}" />`,
+    `<meta name="twitter:card" content="summary" />`,
+    `<meta name="twitter:title" content="${escapeHtml(title)}" />`,
+    `<meta name="twitter:description" content="${escapeHtml(description)}" />`,
+    `<script type="application/ld+json">${JSON.stringify(breadcrumb).replace(/</g, "\\u003c")}</script>`,
+  ];
+  const items = upcoming
+    .map((event) => {
+      const date = day(event.starts_at);
+      return (
+        `<li><a href="${SITE_URL}/events/${encodeURIComponent(event.slug)}">${escapeHtml(event.title)}</a>` +
+        (date ? ` <time datetime="${date}">${date}</time>` : "") +
+        (event.organizer_name ? ` — Organized by ${escapeHtml(oneLine(event.organizer_name))}` : "") +
+        `</li>`
+      );
+    })
+    .join("");
+  const heading = `Upcoming events in ${city ? `${city.city_name}, ${country.name}` : country.name}`;
+  const body =
+    `<main><h1>${escapeHtml(heading)}</h1><p>${escapeHtml(description)}</p>` +
+    (items ? `<ol>${items}</ol>` : `<p>No upcoming events listed.</p>`) +
+    (city ? `<p><a href="${escapeHtml(countryUrl)}">${escapeHtml(country.name)}</a></p>` : "") +
+    `<p><a href="${SITE_URL}/events">All events</a></p></main>`;
+  return (
+    `<!doctype html><html lang="en"><head><meta charset="utf-8" />` +
+    `<meta name="viewport" content="width=device-width, initial-scale=1" />` +
+    `<title>${escapeHtml(title)}</title>${head.join("")}` +
+    `</head><body><div id="root">${body}</div></body></html>`
+  );
+}

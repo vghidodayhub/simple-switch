@@ -2,7 +2,7 @@ import { DEAD_URLS } from "./src/lib/dead-urls.js";
 import { WEB3_HUBS, isWeb3Slug, web3HubForSlug } from "./src/lib/web3-links.js";
 import { isCrawler, renderArticleHtml, type CrawlerArticle, type CrawlerAuthor } from "./src/lib/crawler-html.js";
 import { SITE_URL, articleCanonicalUrl } from "./src/lib/site-url.js";
-import { renderGlobalEventHtml, renderHackathonHtml } from "./src/lib/crawler-event-html.js";
+import { renderEventLocationHtml, renderGlobalEventHtml, renderHackathonHtml } from "./src/lib/crawler-event-html.js";
 
 
 /**
@@ -250,6 +250,52 @@ async function listingForCrawler(request: Request, kind: "event" | "hackathon", 
   }
 }
 
+const EVENT_CITY_RE = /^\/events\/([a-z0-9][a-z0-9-]*)\/([a-z0-9][a-z0-9-]*)\/?$/;
+
+type CountryRow = { iso_code: string; name: string; slug: string };
+
+/** The active country a slug names, null when there is none, undefined when the lookup failed. */
+async function activeEventCountry(slug: string): Promise<CountryRow | null | undefined> {
+  try {
+    const rows = await publicRows<CountryRow>(
+      `event_countries?select=iso_code,name,slug&slug=eq.${encodeURIComponent(slug)}&is_active=is.true&limit=1`,
+    );
+    if (!rows) return undefined;
+    const row = rows[0];
+    return row && row.slug === slug && row.name && /^[A-Z]{2}$/.test(row.iso_code || "") ? row : null;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Crawlers receive a country or city event page with its own title and
+ * canonical. An unknown city or any failed lookup returns undefined, which
+ * fails open to the app.
+ */
+async function eventLocationForCrawler(country: CountryRow, citySlug?: string) {
+  try {
+    let city: { id: string; city_name: string; city_slug: string } | null = null;
+    if (citySlug) {
+      const cities = await publicRows<{ id: string; city_name: string; city_slug: string }>(
+        `event_cities?select=id,city_name,city_slug&country_code=eq.${country.iso_code}` +
+          `&city_slug=eq.${encodeURIComponent(citySlug)}&is_active=is.true&limit=1`,
+      );
+      city = cities?.[0] ?? null;
+      if (!city || city.city_slug !== citySlug || !/^[0-9a-f-]{36}$/i.test(city.id || "")) return undefined;
+    }
+    const events = await publicRows<any>(
+      `global_events?select=slug,title,starts_at,ends_at,organizer_name&status=eq.published&is_verified=is.true` +
+        `&country_code=eq.${country.iso_code}${city ? `&city_id=eq.${city.id}` : ""}` +
+        `&order=starts_at.asc.nullslast&limit=200`,
+    );
+    if (!events) return undefined;
+    return crawlerPage(renderEventLocationHtml({ country, city, events }));
+  } catch {
+    return undefined;
+  }
+}
+
 export default async function middleware(request: Request) {
   const { pathname } = new URL(request.url);
   let decoded = pathname;
@@ -326,7 +372,21 @@ export default async function middleware(request: Request) {
 
   // 2d. Event and hackathon detail pages: crawlers get the page's own head and markup.
   const eventPage = decoded.match(EVENT_RE);
-  if (eventPage) return listingForCrawler(request, "event", eventPage[1]);
+  if (eventPage) {
+    if (!isCrawler(request.headers?.get?.("user-agent"))) return undefined;
+    // A country slug resolves before an event slug, as it does in the app.
+    const [country, listing] = await Promise.all([
+      activeEventCountry(eventPage[1]),
+      listingForCrawler(request, "event", eventPage[1]),
+    ]);
+    return country ? eventLocationForCrawler(country) : listing;
+  }
+  const cityPage = decoded.match(EVENT_CITY_RE);
+  if (cityPage && cityPage[1] !== "topic") {
+    if (!isCrawler(request.headers?.get?.("user-agent"))) return undefined;
+    const country = await activeEventCountry(cityPage[1]);
+    return country ? eventLocationForCrawler(country, cityPage[2]) : undefined;
+  }
   const hackathonPage = decoded.match(HACKATHON_RE);
   if (hackathonPage) return listingForCrawler(request, "hackathon", hackathonPage[1]);
 

@@ -129,7 +129,63 @@ describe("crawler pages for events and hackathons", () => {
     expect(await middleware(requestFor(`/hackathons/${hackathon.slug}`))).toBeUndefined();
   });
 
-  it("leaves country hubs and unknown slugs to the app", async () => {
+  it("gives a crawler a country page with its own title, canonical and upcoming events", async () => {
+    stubTables({
+      event_countries: [{ iso_code: "GB", name: "United Kingdom", slug: "united-kingdom" }],
+      global_events: [event, { ...event, slug: "old-night", title: "Old Night", starts_at: "2001-01-01T00:00:00Z", ends_at: "2001-01-01T02:00:00Z" }],
+    });
+    const response = (await middleware(requestFor("/events/united-kingdom"))) as unknown as TestResponse;
+    expect(response.status).toBe(200);
+    const html = response.body as string;
+    expect(html).toContain("<title>Upcoming Student &amp; Tech Events in United Kingdom | TheBulletinBriefs</title>");
+    expect(html).toContain('<link rel="canonical" href="https://www.thebulletinbriefs.in/events/united-kingdom" />');
+    expect(html.match(/rel="canonical"/g)).toHaveLength(1);
+    expect(html).toContain(`href="https://www.thebulletinbriefs.in/events/${event.slug}"`);
+    expect(html).not.toContain("old-night");
+    expect(html).not.toContain("noindex");
+    expect(jsonLdOf(html)["@type"]).toBe("BreadcrumbList");
+  });
+
+  it("gives a crawler a city page whose canonical is the city URL and asks only for published, verified events", async () => {
+    const fetchMock = stubTables({
+      event_countries: [{ iso_code: "GB", name: "United Kingdom", slug: "united-kingdom" }],
+      event_cities: [{ id: event.city_id, city_name: "London", city_slug: "london" }],
+      global_events: [event],
+    });
+    const response = (await middleware(requestFor("/events/united-kingdom/london"))) as unknown as TestResponse;
+    const html = response.body as string;
+    expect(html).toContain("<title>Upcoming Events in London, United Kingdom | TheBulletinBriefs</title>");
+    expect(html).toContain('<link rel="canonical" href="https://www.thebulletinbriefs.in/events/united-kingdom/london" />');
+    expect(jsonLdOf(html).itemListElement).toHaveLength(3);
+    const eventCall = fetchMock.mock.calls.map(([url]) => url).find((url) => url.includes("/global_events?"));
+    expect(eventCall).toContain("status=eq.published");
+    expect(eventCall).toContain("is_verified=is.true");
+    expect(eventCall).toContain(`city_id=eq.${event.city_id}`);
+  });
+
+  it("marks a location with no upcoming event noindex", async () => {
+    stubTables({
+      event_countries: [{ iso_code: "GB", name: "United Kingdom", slug: "united-kingdom" }],
+      global_events: [{ ...event, starts_at: "2001-01-01T00:00:00Z", ends_at: "2001-01-01T02:00:00Z" }],
+    });
+    const response = (await middleware(requestFor("/events/united-kingdom"))) as unknown as TestResponse;
+    expect(response.body).toContain('<meta name="robots" content="noindex, follow" />');
+  });
+
+  it("leaves unknown cities, topic hubs and readers of location pages to the app", async () => {
+    const fetchMock = stubTables({
+      event_countries: [{ iso_code: "GB", name: "United Kingdom", slug: "united-kingdom" }],
+      global_events: [event],
+    });
+    expect(await middleware(requestFor("/events/united-kingdom/atlantis"))).toBeUndefined();
+    expect(await middleware(requestFor("/events/topic/ai"))).toBeUndefined();
+    fetchMock.mockClear();
+    const reader = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36";
+    expect(await middleware(requestFor("/events/united-kingdom/london", reader))).toBeUndefined();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("leaves unknown slugs to the app", async () => {
     stubTables({});
     expect(await middleware(requestFor("/events/united-states"))).toBeUndefined();
     expect(await middleware(requestFor("/hackathons/not-listed"))).toBeUndefined();

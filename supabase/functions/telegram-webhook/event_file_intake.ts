@@ -117,6 +117,12 @@ export async function importEventRows(supabase: any, rows: JsonRow[], now = new 
 type Tg = (method: string, body: JsonRow) => Promise<any>;
 
 export async function readTelegramEventFile(document: JsonRow, tg: Tg, token: string, fetcher: typeof fetch = fetch): Promise<Parsed> {
+  const file = await readTelegramJsonText(document, tg, token, fetcher);
+  return file.ok ? parseEventFile(file.text) : file;
+}
+
+/** Downloads an uploaded .json document (8 MB cap) and returns its text. */
+export async function readTelegramJsonText(document: JsonRow, tg: Tg, token: string, fetcher: typeof fetch = fetch): Promise<{ ok: true; text: string } | { ok: false; reason: string }> {
   if (!isEventJsonDocument(document)) return { ok: false, reason: 'Please upload a .json file.' };
   if (typeof document.file_id !== 'string' || !document.file_id) return { ok: false, reason: 'Telegram did not provide a file ID. Please upload again.' };
   if (Number(document.file_size) > MAX_EVENT_FILE_BYTES) return { ok: false, reason: 'The file exceeds 8 MB. Split it into smaller JSON files.' };
@@ -139,7 +145,7 @@ export async function readTelegramEventFile(document: JsonRow, tg: Tg, token: st
     const bytes = new Uint8Array(size);
     let offset = 0;
     for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-    return parseEventFile(new TextDecoder().decode(bytes));
+    return { ok: true, text: new TextDecoder().decode(bytes) };
   } catch {
     // Never log download errors: their URLs contain the private Telegram token.
     return { ok: false, reason: 'Could not read the Telegram file. Please upload again.' };
