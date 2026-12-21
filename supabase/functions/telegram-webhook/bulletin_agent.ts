@@ -30,7 +30,8 @@ import { EXAM_CATEGORY_SLUGS, EXAM_PARENT_SLUGS } from './exam_rules.ts';
 import { WEB3_HELP, handleWeb3Button, handleWeb3Command, web3WeekendPulse } from './web3_agent.ts';
 import { handleHackathonReviewCallback, parseHackathonPayload, upsertAdminHackathon } from './hackathon_review.ts';
 import { EVENT_TEMPLATE, MAX_EVENTS_PER_MESSAGE, bulkConfirmCard, eventReviewCard, handleEventBulkCallback, handleEventReviewCallback, isEventBulkCallback, isEventReviewCallback, normalizeBulkSource, parseEventPayload, summarizePendingEvents, upsertGlobalEvent } from './global_event_review.ts';
-import { EVENT_UPLOAD_PROMPT, importEventRows, isEventJsonDocument, readTelegramEventFile, shouldPromptForEventUpload } from './event_file_intake.ts';
+import { EVENT_UPLOAD_PROMPT, importEventRows, isEventJsonDocument, parseEventFile, readTelegramJsonText, shouldPromptForEventUpload } from './event_file_intake.ts';
+import { HACKATHON_UPLOAD_HEADING, MAX_HACKATHON_FILE_RECORDS, importHackathonRows, isHackathonFile, isHackathonUploadRequest, parseHackathonFile } from './hackathon_file_intake.ts';
 const SITE_URL = 'https://www.thebulletinbriefs.in';
 const GSC_SITE = 'https://www.thebulletinbriefs.in/';
 const GSC_GATEWAY = 'https://connector-gateway.lovable.dev/google_search_console';
@@ -51,7 +52,7 @@ const HELP = [
   '/audit — quick SEO hygiene check',
   '/grow — what to do next to grow traffic',
   '/gaps [domain] — easy keywords competitors rank for but we don’t (Semrush)',
-  '/hackathon — submit or update a verified hackathon listing with JSON',
+  '/hackathon — submit or update a verified hackathon listing with JSON, or attach a hackathons .json file (up to 100)',
   '/event — upload a global-events JSON file for private review; inline JSON also works',
   '/events — upload an events JSON file; duplicates are skipped and new events wait for approval',
   '/approve_all — publish all upcoming pending events after a confirm tap',
@@ -87,7 +88,7 @@ const BOT_COMMANDS = [
   { command: 'gaps', description: 'Find competitor keyword opportunities' },
   { command: 'scan', description: 'Find one article that may need a refresh' },
   { command: 'pulse', description: 'Send the latest daily performance pulse' },
-  { command: 'hackathon', description: 'Submit or update a hackathon listing with JSON' },
+  { command: 'hackathon', description: 'Add hackathon listings: paste JSON or attach a .json file' },
   { command: 'event', description: 'Upload events JSON for private review; inline JSON also works' },
   { command: 'events', description: 'Upload an events JSON file for private review' },
   { command: 'approve_all', description: 'Confirm publishing all upcoming pending events' },
@@ -153,13 +154,15 @@ async function handleHackathonCommand(supabase: SupabaseClient, chatId: number, 
       full_description: 'Optional event details from the official source.',
     }, null, 2);
     await send(chatId, [
-      '<b>🎪 Hackathon listings</b>',
+      `<b>${HACKATHON_UPLOAD_HEADING}</b>`,
       `Live verified listings: <b>${error ? 'count unavailable' : count ?? 0}</b>`,
       '',
       'Send one event as <code>/hackathon { ... }</code>, paste a JSON object, or send an array of event objects.',
       'Required: title, organizer_name, official_url, mode, registration_deadline, event_start_date, event_end_date. In-person and hybrid events also need city and state.',
       'Optional: tech_themes, prize_pool_inr, eligibility_type, short_description, full_description. Replace the date placeholders with ISO dates.',
       'A valid admin submission is published immediately. Updates matched by id, slug, or official_url keep the existing page link.',
+      '',
+      `📎 <b>File upload:</b> attach a .json file (an array of up to ${MAX_HACKATHON_FILE_RECORDS} hackathons) with the caption <code>/hackathon</code>, or reply to this message with the file. New listings go live; listings that already exist and finished hackathons are skipped.`,
       '',
       `<pre><code>${escapeHtml(template)}</code></pre>`,
     ].join('\n'));
@@ -252,9 +255,39 @@ async function handleEventsReview(supabase: SupabaseClient, chatId: number) {
   }
 }
 
-async function handleEventFile(supabase: SupabaseClient, chatId: number, document: Record<string, unknown>) {
+async function handleHackathonFile(supabase: SupabaseClient, chatId: number, text: string) {
+  const parsed = parseHackathonFile(text);
+  if (!parsed.ok) { await send(chatId, `❌ ${escapeHtml(parsed.reason)}`); return; }
+  await send(chatId, `⏳ Checking ${parsed.data.length} hackathon${parsed.data.length === 1 ? '' : 's'} for duplicates…`);
+  const summary = await importHackathonRows(supabase, parsed.data, new Date(), async (done) => {
+    await send(chatId, `⏳ Checked ${done}/${parsed.data.length} hackathons. If interrupted, re-upload the same file; duplicates are skipped.`);
+  });
+  const shown = summary.listings.slice(0, 15);
+  await send(chatId, [
+    '<b>🎪 Hackathon upload complete</b>',
+    `New live listings: <b>${summary.created}</b>`,
+    `Already listed (skipped, not changed): <b>${summary.duplicates}</b>`,
+    `Finished hackathons skipped: <b>${summary.ended}</b>`,
+    `Invalid or failed: <b>${summary.invalid}</b>`,
+    ...summary.errors.map((reason) => `• ${escapeHtml(reason).slice(0, 350)}`),
+    ...(shown.length ? ['', ...shown.map((l) => `• <a href="${escapeHtml(`${SITE_URL}/hackathons/${l.slug}`)}">${escapeHtml(l.title)}</a>`)] : []),
+    ...(summary.listings.length > shown.length ? [`…and ${summary.listings.length - shown.length} more on ${SITE_URL}/hackathons`] : []),
+    ...(summary.duplicates ? ['', 'To change a listing that already exists, paste its JSON with <code>/hackathon { ... }</code>.'] : []),
+  ].join('\n'));
+}
+
+async function handleEventFile(supabase: SupabaseClient, chatId: number, document: Record<string, unknown>, forHackathons = false) {
+  const file = await readTelegramJsonText(document, tg, await bulletinToken());
+  if (!file.ok) { await send(chatId, `❌ ${escapeHtml(file.reason)}`); return; }
+  // A file sent for hackathons, or written in the hackathon format, never enters the events review queue.
+  const asHackathons = parseHackathonFile(file.text);
+  if (forHackathons || (asHackathons.ok && isHackathonFile(asHackathons.data))) {
+    await send(chatId, '📥 Reading your hackathons file. New listings go live; existing ones are left unchanged.');
+    await handleHackathonFile(supabase, chatId, file.text);
+    return;
+  }
   await send(chatId, '📥 Reading your events file. All new listings will stay private until approval.');
-  const parsed = await readTelegramEventFile(document, tg, await bulletinToken());
+  const parsed = parseEventFile(file.text);
   if (!parsed.ok) { await send(chatId, `❌ ${escapeHtml(parsed.reason)}`); return; }
   await send(chatId, `⏳ Checking ${parsed.data.length} events, locations and duplicates…`);
   const summary = await importEventRows(supabase, parsed.data, new Date(), async (done) => {
@@ -1372,7 +1405,7 @@ export async function handleBulletin(req: Request): Promise<Response> {
   }
 
   if (isEventJsonDocument(msg.document)) {
-    background(chatId, handleEventFile(supabase, chatId, msg.document));
+    background(chatId, handleEventFile(supabase, chatId, msg.document, isHackathonUploadRequest(msg.caption, msg.reply_to_message?.text)));
     return ok();
   }
   if (msg.reply_to_message?.text === EVENT_UPLOAD_PROMPT) {
