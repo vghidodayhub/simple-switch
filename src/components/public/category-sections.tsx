@@ -6,32 +6,29 @@ import { ExternalLink, Clock, Calendar } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDistanceToNow } from 'date-fns';
 
+const EXCLUDED_SLUGS = new Set(['web3forindia', 'upscbriefs', 'education', 'jobs']);
+
 export function CategorySections() {
   const { data: categories, isLoading } = useCategories();
   const navigate = useNavigate();
 
-  // Filter main categories (no parent) and exclude Jobs subcategories, web3forindia, and upscbriefs
+  // Filter main categories (no parent) and exclude exam, education, jobs, web3forindia, and upscbriefs
   const mainCategories = categories?.filter(
-    cat => !cat.parent_id && 
-           !cat.name.startsWith('Jobs/') && 
-           cat.slug !== 'web3forindia' && 
-           cat.slug !== 'upscbriefs' &&
+    cat => !cat.parent_id &&
+           !cat.name.startsWith('Jobs/') &&
+           !EXCLUDED_SLUGS.has(cat.slug.toLowerCase()) &&
            !cat.name.toLowerCase().includes('upsc')
   ) || [];
 
-  // Custom order: Business, Defence, then others, then World, Jobs at the end
-  const categoryOrder = ['business', 'defence', 'technology', 'education', 'general', 'politics', 'sports', 'world', 'jobs'];
+  // Custom order: Technology first, then systems pillars
+  const categoryOrder = ['technology', 'defence', 'business', 'sports', 'politics', 'world', 'general'];
   const sortedCategories = mainCategories.sort((a, b) => {
     const indexA = categoryOrder.indexOf(a.slug.toLowerCase());
     const indexB = categoryOrder.indexOf(b.slug.toLowerCase());
-    
-    // If both found in order array, use their defined order
+
     if (indexA !== -1 && indexB !== -1) return indexA - indexB;
-    // If only A found, A comes first
     if (indexA !== -1) return -1;
-    // If only B found, B comes first
     if (indexB !== -1) return 1;
-    // If neither found, maintain alphabetical order
     return a.name.localeCompare(b.name);
   });
 
@@ -72,13 +69,11 @@ interface CategorySectionProps {
 
 function CategorySection({ category, allCategories }: CategorySectionProps) {
   const navigate = useNavigate();
-  
-  // Get subcategories for this category
+
   const subcategories = allCategories.filter(
     cat => cat.parent_id === category.id
   );
 
-  // Fetch articles for main category only
   // Technology section only shows stories with a real featured image (image-less tech guides live in the Tech Hub).
   const requireImage = category.slug === 'technology';
   const { data: articlesData, isLoading } = useArticles(category.slug, 1, 8, undefined, requireImage);
@@ -99,18 +94,15 @@ function CategorySection({ category, allCategories }: CategorySectionProps) {
 
   if (articles.length === 0) return null;
 
-  // Split articles: 1 featured, 2 medium, rest small
   const featuredArticle = articles[0];
   const mediumArticles = articles.slice(1, 3);
   const smallArticles = articles.slice(3, 8);
 
-  // Extract ONE tag per article from newest 5 articles
   const tagArticlePairs: Array<[string, typeof articles[0]]> = [];
   const newestFiveArticles = articles.slice(0, 5);
-  
+
   for (const article of newestFiveArticles) {
     if (article.tags && Array.isArray(article.tags) && article.tags.length > 0) {
-      // Take only the first tag from each article
       tagArticlePairs.push([article.tags[0], article]);
     }
   }
@@ -118,19 +110,16 @@ function CategorySection({ category, allCategories }: CategorySectionProps) {
 
   return (
     <section className="space-y-6">
-      {/* Category Header */}
       <div className="border-b-2 border-border pb-2">
         <h2 className="text-3xl font-bold uppercase tracking-tight text-foreground">
           {category.name}
         </h2>
       </div>
 
-      {/* Main Content Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left: Featured Article */}
         <div className="lg:col-span-5">
           {featuredArticle && (
-            <Link 
+            <Link
               to={`/article/${featuredArticle.slug}`}
               className="group block h-full"
             >
@@ -175,7 +164,6 @@ function CategorySection({ category, allCategories }: CategorySectionProps) {
           )}
         </div>
 
-        {/* Middle: Medium Articles */}
         <div className="lg:col-span-4 space-y-6">
           {mediumArticles.map((article) => (
             <Link
@@ -214,9 +202,8 @@ function CategorySection({ category, allCategories }: CategorySectionProps) {
           ))}
         </div>
 
-        {/* Right: Small Article List */}
         <div className="lg:col-span-3 space-y-4 border-l border-border pl-6">
-          {smallArticles.map((article, index) => (
+          {smallArticles.map((article) => (
             <Link
               key={article.id}
               to={`/article/${article.slug}`}
@@ -232,7 +219,6 @@ function CategorySection({ category, allCategories }: CategorySectionProps) {
         </div>
       </div>
 
-      {/* Subcategories or Article Tags & More Button */}
       <div className="flex items-center justify-between gap-4 pt-6 border-t border-border">
         <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide">
           {subcategories.length > 0 ? (
@@ -258,7 +244,6 @@ function CategorySection({ category, allCategories }: CategorySectionProps) {
           ) : null}
         </div>
 
-        {/* More Category Button */}
         <Button
           variant="ghost"
           onClick={() => navigate(`/category/${category.slug}`)}
