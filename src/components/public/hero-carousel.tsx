@@ -15,29 +15,29 @@ import { cn } from "@/lib/utils";
 const slides = [
   {
     id: 1,
-    badge: "Technology, Engineering & Systems",
+    badge: "Tech & Engineering Explainers",
     headline: "The Bulletin Briefs",
     highlight: "How Modern Systems Actually Work",
-    description: "Explore the technology and engineering behind sports, defence, business and public systems — alongside UPSC preparation, exam resources, and government job updates.",
-    cta: { text: "Browse Latest", link: "#featured", icon: Newspaper },
+    description: "Deep, diagram-led explainers on AI, cloud infrastructure, fintech, defence, and the engineering behind everyday technology.",
+    cta: { text: "Browse Explainers", link: "#featured", icon: Newspaper },
     gradient: "from-primary via-primary/90 to-primary/70",
   },
   {
     id: 2,
-    badge: "📚 UPSC Preparation",
-    headline: "Daily Current Affairs",
-    highlight: "& Study Materials",
-    description: "Comprehensive UPSC briefs, Previous Year Papers, Practice Questions & Smart Study Notes",
-    cta: { text: "Start Preparing", link: "/upscbriefs", icon: BookOpen },
+    badge: "AI, Cloud & Architecture",
+    headline: "Systems Design",
+    highlight: "Explained With Diagrams",
+    description: "Clear visual guides on distributed systems, LLMs, APIs, databases, and cloud infrastructure.",
+    cta: { text: "Explore Tech Guides", link: "/category/technology", icon: BookOpen },
     gradient: "from-emerald-600 via-emerald-500 to-teal-500",
   },
   {
     id: 3,
-    badge: "💼 Job Notifications",
-    headline: "Government & Private",
-    highlight: "Job Alerts",
-    description: "Never miss a job notification. Get updates on Sarkari Naukri, Bank Jobs, SSC & more",
-    cta: { text: "View All Jobs", link: "/category/jobs", icon: Briefcase },
+    badge: "Fintech, Defence & Sports Tech",
+    headline: "Behind the Scenes",
+    highlight: "Of Real-World Engineering",
+    description: "How UPI, radar, satellite navigation, and automated sports tracking work under the hood.",
+    cta: { text: "Explore Topics", link: "#tech-hub", icon: Briefcase },
     gradient: "from-blue-600 via-blue-500 to-indigo-500",
   },
 ];
@@ -272,7 +272,7 @@ export function HeroCarousel() {
                       </div>
                       <div className="text-center">
                         <div className="text-2xl md:text-3xl font-bold text-white">24/7</div>
-                        <div className="text-sm text-white/70">News Updates</div>
+                        <div className="text-sm text-white/70">Explainer Updates</div>
                       </div>
                     </div>
                   </div>
