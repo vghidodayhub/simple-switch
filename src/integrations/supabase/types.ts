@@ -4662,6 +4662,67 @@ export type Database = {
         }
         Relationships: []
       }
+      linkedin_author_accounts: {
+        Row: {
+          author_id: string
+          created_at: string
+          daily_limit: number
+          hashtags: string[]
+          is_active: boolean
+          last_error: string | null
+          member_urn: string | null
+          min_gap_hours: number
+          paused_until: string | null
+          secret_name: string | null
+          updated_at: string
+          username: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          created_at?: string
+          daily_limit?: number
+          hashtags?: string[]
+          is_active?: boolean
+          last_error?: string | null
+          member_urn?: string | null
+          min_gap_hours?: number
+          paused_until?: string | null
+          secret_name?: string | null
+          updated_at?: string
+          username: string
+        }
+        Update: {
+          author_id?: string
+          created_at?: string
+          daily_limit?: number
+          hashtags?: string[]
+          is_active?: boolean
+          last_error?: string | null
+          member_urn?: string | null
+          min_gap_hours?: number
+          paused_until?: string | null
+          secret_name?: string | null
+          updated_at?: string
+          username?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "linkedin_author_accounts_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "linkedin_author_accounts_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: true
+            referencedRelation: "public_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       linkedin_config: {
         Row: {
           id: string
@@ -4690,6 +4751,7 @@ export type Database = {
       linkedin_post_log: {
         Row: {
           article_id: string | null
+          author_id: string | null
           caption: string | null
           error: string | null
           hashtags: string[] | null
@@ -4702,6 +4764,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           article_id?: string | null
+          author_id?: string | null
           caption?: string | null
           error?: string | null
           hashtags?: string[] | null
@@ -4713,6 +4776,7 @@ export type Database = {
         }
         Update: {
           article_id?: string | null
+          author_id?: string | null
           caption?: string | null
           error?: string | null
           hashtags?: string[] | null
@@ -7688,6 +7752,10 @@ export type Database = {
         Args: { user_uuid: string }
         Returns: undefined
       }
+      check_linkedin_cron_secret: {
+        Args: { _candidate: string }
+        Returns: boolean
+      }
       generate_unique_username: {
         Args: { user_full_name: string; user_id: string }
         Returns: string
@@ -7805,6 +7873,18 @@ export type Database = {
           content_chunk: string
           similarity: number
           source_label: string
+        }[]
+      }
+      next_linkedin_author_article: {
+        Args: { _author_id: string; _oldest?: boolean }
+        Returns: {
+          canonical_url: string
+          content: string
+          excerpt: string
+          id: string
+          meta_description: string
+          slug: string
+          title: string
         }[]
       }
       release_exam_job_lease: {
