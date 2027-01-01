@@ -4,8 +4,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Clock } from 'lucide-react';
 
+const EXCLUDED_SLUGS = new Set(['upscbriefs', 'education', 'jobs']);
+
 export function JustInSection() {
-  const { data: latestData, isLoading } = useArticles(undefined, 1, 5);
+  const { data: latestData, isLoading } = useArticles(undefined, 1, 15);
+  const visibleArticles = (latestData?.articles ?? []).filter(
+    (a) => !EXCLUDED_SLUGS.has(a.categories?.slug?.toLowerCase() ?? '')
+  );
 
   if (isLoading) {
     return (
@@ -25,7 +30,7 @@ export function JustInSection() {
     );
   }
 
-  if (!latestData?.articles || latestData.articles.length === 0) {
+  if (visibleArticles.length === 0) {
     return null;
   }
 
@@ -38,7 +43,7 @@ export function JustInSection() {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {latestData.articles.slice(0, 3).map((article) => (
+        {visibleArticles.slice(0, 3).map((article) => (
           <div key={article.id} className="border-b last:border-b-0 pb-4 last:pb-0">
             <ArticleCard article={article} compact />
           </div>
