@@ -1,5 +1,6 @@
 import { Helmet } from "react-helmet-async";
-import { DEFAULT_SHARE_IMAGE } from "@/lib/site-url";
+import { DEFAULT_SHARE_IMAGE, SITE_URL } from "@/lib/site-url";
+import { SITE_DESCRIPTION, SITE_ALIASES, SITE_SOCIAL_PROFILES, SITE_EXPERTISE } from "@/lib/site-identity";
 
 interface SEOProps {
   title: string;
@@ -71,7 +72,7 @@ export function generateMetaDescription(excerpt?: string, content?: string): str
     return plainText.length > 160 ? plainText.substring(0, 157) + '...' : plainText;
   }
   
-  return "Stay informed with the latest breaking news and in-depth analysis from TheBulletinBriefs.";
+  return SITE_DESCRIPTION;
 }
 
 // Normalize canonical URL to always use www and strip query params
@@ -176,8 +177,8 @@ export function SEOHead({
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content={fullTitle} />
       <meta name="twitter:description" content={autoDescription} />
-      <meta name="twitter:site" content="@TheBulletinBriefs" />
-      <meta name="twitter:creator" content="@TheBulletinBriefs" />
+      <meta name="twitter:site" content="@Bulletinb176163" />
+      <meta name="twitter:creator" content="@Bulletinb176163" />
       <meta name="twitter:image" content={shareImage} />
       {image && <meta name="twitter:image:alt" content={title} />}
 
@@ -303,18 +304,18 @@ export function generateArticleStructuredData(article: {
   };
 }
 
-// Generate Organization structured data for homepage - Education focused
+// Shared publisher identity; education remains an established reader offering.
 export function generateOrganizationStructuredData() {
-  const baseUrl = window.location.origin;
+  const baseUrl = SITE_URL;
   
   return {
     "@context": "https://schema.org",
     "@type": ["NewsMediaOrganization", "EducationalOrganization"],
     name: "TheBulletinBriefs",
-    alternateName: ["The Bulletin Briefs", "The Bulletin", "TBB - India's Student News Portal"],
+    alternateName: SITE_ALIASES,
     url: baseUrl,
     logo: `${baseUrl}/logo.png`,
-    description: "India's leading student news platform for UPSC preparation, government job notifications, education news, exam results, scholarship updates, and career guidance for students and job aspirants.",
+    description: SITE_DESCRIPTION,
     foundingDate: "2024",
     address: {
       "@type": "PostalAddress",
@@ -327,31 +328,17 @@ export function generateOrganizationStructuredData() {
       contactType: "customer service",
       email: "contact@thebulletinbriefs.in",
     },
-    sameAs: [
-      "https://twitter.com/Bulletinb176163",
-      "https://facebook.com/profile.php?id=61580246143943",
-      "https://instagram.com/thebulletinbriefs",
-      "https://youtube.com/@thebulletinbriefs",
-    ],
+    sameAs: SITE_SOCIAL_PROFILES,
     audience: {
       "@type": "EducationalAudience",
       educationalRole: "student",
-      audienceType: "Students, UPSC Aspirants, Job Seekers"
+      audienceType: "Technology Readers, Students, UPSC Aspirants, Job Seekers"
     },
     areaServed: {
       "@type": "Country",
       name: "India"
     },
-    knowsAbout: [
-      "UPSC Civil Services Examination",
-      "Government Jobs in India",
-      "Education News",
-      "Exam Results",
-      "Admit Cards",
-      "Scholarships",
-      "Career Guidance",
-      "Web3 and Blockchain Technology"
-    ],
+    knowsAbout: SITE_EXPERTISE,
     publishingPrinciples: `${baseUrl}/editorial-guidelines`,
     diversityPolicy: `${baseUrl}/diversity-policy`,
     ethicsPolicy: `${baseUrl}/ethics-policy`,
@@ -360,7 +347,7 @@ export function generateOrganizationStructuredData() {
 
 // WebSite Schema with Sitelinks Search Box
 export function generateWebSiteStructuredData() {
-  const baseUrl = window.location.origin;
+  const baseUrl = SITE_URL;
   
   return {
     "@context": "https://schema.org",

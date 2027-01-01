@@ -6,6 +6,7 @@ import { Menu, X, Target } from "lucide-react";
 import React, { useState, useRef, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { UserMenu } from "@/components/public/user-menu";
+import { SITE_TAGLINE } from "@/lib/site-identity";
 
 export function Navbar() {
   const { data: categories } = useCategories();
@@ -72,7 +73,7 @@ export function Navbar() {
                 TheBulletinBriefs
               </span>
               <span className="block text-[10px] text-muted-foreground font-medium tracking-wide whitespace-nowrap">
-                India's Student News Portal
+                {SITE_TAGLINE}
               </span>
             </div>
           </Link>
@@ -305,7 +306,7 @@ export function Navbar() {
               TheBulletinBriefs
             </span>
             <span className="text-[9px] text-muted-foreground font-medium">
-              Student News Portal
+              {SITE_TAGLINE}
             </span>
           </div>
           {mobileMenuOpen ? (

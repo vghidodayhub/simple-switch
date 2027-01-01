@@ -109,3 +109,10 @@
 - [ ] Step 4: `/explainer` command in the bulletin bot with the 1200px image gate and cross-section links.
 - [ ] Step 5: daily explainer cron pulse, one draft per run.
 - [ ] Step 6: companion Web Story per published explainer.
+
+# Focused identity and Search Console update
+
+- [ ] Update homepage metadata, About copy, and shared brand descriptions without changing content URLs or advertising.
+- [ ] Align official social profiles and preserve The Bulletin / The Bulletin Briefs aliases.
+- [ ] Move the three Search Console functions to Vault-first credentials; deploy and test.
+- [ ] Verify public pages, regression tests, and clean typecheck; commit changes.

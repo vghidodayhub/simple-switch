@@ -4,7 +4,8 @@ import { useInView } from "react-intersection-observer";
 import { Navbar } from "@/components/public/navbar";
 import { FeaturedArticles } from '@/components/public/featured-articles';
 import { BreakingNews } from '@/components/public/breaking-news';
-import { SEOHead, generateWebSiteStructuredData } from '@/utils/seo';
+import { SEOHead, generateWebSiteStructuredData, generateOrganizationStructuredData } from '@/utils/seo';
+import { SITE_TITLE, SITE_DESCRIPTION } from '@/lib/site-identity';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -57,58 +58,6 @@ const TabButton = memo(({ active, onClick, icon: Icon, children }: { active: boo
   </button>
 ));
 
-// Generate Education-focused Organization Schema
-function generateEducationalOrganizationStructuredData() {
-  const baseUrl = window.location.origin;
-  
-  return {
-    "@context": "https://schema.org",
-    "@type": "EducationalOrganization",
-    "name": "TheBulletinBriefs",
-    "alternateName": ["The Bulletin Briefs", "The Bulletin", "TBB - India's Student News Portal"],
-    "url": baseUrl,
-    "logo": `${baseUrl}/logo.png`,
-    "description": "India's leading student news platform for UPSC preparation, government job notifications, education news, exam results, and career guidance for students and job aspirants.",
-    "foundingDate": "2024",
-    "address": {
-      "@type": "PostalAddress",
-      "addressCountry": "IN",
-      "addressRegion": "Maharashtra"
-    },
-    "contactPoint": {
-      "@type": "ContactPoint",
-      "telephone": "+91-8390710252",
-      "contactType": "customer service",
-      "email": "contact@thebulletinbriefs.in"
-    },
-    "sameAs": [
-      "https://twitter.com/Bulletinb176163",
-      "https://facebook.com/profile.php?id=61580246143943",
-      "https://instagram.com/thebulletinbriefs",
-      "https://youtube.com/@thebulletinbriefs"
-    ],
-    "audience": {
-      "@type": "EducationalAudience",
-      "educationalRole": "student",
-      "audienceType": "Students, UPSC Aspirants, Job Seekers"
-    },
-    "areaServed": {
-      "@type": "Country",
-      "name": "India"
-    },
-    "knowsAbout": [
-      "UPSC Civil Services Examination",
-      "Government Jobs in India",
-      "Education News",
-      "Exam Results",
-      "Admit Cards",
-      "Scholarships",
-      "Career Guidance",
-      "Web3 and Blockchain Technology"
-    ]
-  };
-}
-
 export default function NewsHomepage() {
   const navigate = useNavigate();
   const [selectedCategory, setSelectedCategory] = useState<string | undefined>();
@@ -128,11 +77,11 @@ export default function NewsHomepage() {
   return (
     <>
       <SEOHead 
-        title="TheBulletinBriefs - Student News Portal | UPSC, Jobs, Education Updates"
-        description="India's leading student news platform. Get latest UPSC preparation tips, government job notifications, education news, exam results, scholarship updates, and career guidance for students and job aspirants."
+        title={SITE_TITLE}
+        description={SITE_DESCRIPTION}
         canonicalUrl="https://www.thebulletinbriefs.in/"
         structuredData={[
-          generateEducationalOrganizationStructuredData(),
+          generateOrganizationStructuredData(),
           generateWebSiteStructuredData()
         ]}
       />

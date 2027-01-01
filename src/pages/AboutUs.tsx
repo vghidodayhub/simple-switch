@@ -1,6 +1,7 @@
 import { Navbar } from '@/components/public/navbar';
 import { Footer } from '@/components/public/footer';
 import { SEOHead } from '@/utils/seo';
+import { SITE_DESCRIPTION } from '@/lib/site-identity';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Users, Target, Award, GraduationCap, BookOpen, Briefcase, FileText, CheckCircle } from 'lucide-react';
@@ -9,8 +10,8 @@ export default function AboutUs() {
   return (
     <>
       <SEOHead 
-        title="About Us - TheBulletinBriefs | Education News Portal for Students"
-        description="TheBulletinBriefs is India's trusted education news portal providing UPSC preparation, government job notifications, exam results, admit cards, scholarships, and career guidance for students."
+        title="TheBulletinBriefs — About Our Technology, Engineering & Systems Coverage"
+        description={SITE_DESCRIPTION}
         canonicalUrl="https://www.thebulletinbriefs.in/about"
       />
       
@@ -21,7 +22,7 @@ export default function AboutUs() {
           <div className="text-center mb-12">
             <h1 className="text-4xl font-bold mb-4">About TheBulletinBriefs</h1>
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-              India's trusted education news portal empowering students with UPSC preparation, government job updates, exam results, and career guidance.
+              We explain the technology, engineering, and systems behind how the world works — while supporting students with UPSC, exam, job, and career resources.
             </p>
           </div>
 
@@ -35,9 +36,7 @@ export default function AboutUs() {
               </CardHeader>
               <CardContent>
                 <p className="text-muted-foreground leading-relaxed">
-                  To empower students across India with timely, accurate, and comprehensive educational resources. 
-                  We believe every student deserves access to quality study materials, exam updates, and career 
-                  guidance to achieve their dreams of serving the nation.
+                  To make complex technology and engineering understandable: from sports tracking and defence systems to fintech, public infrastructure, and the technology shaping politics and business. Our focus is how systems work, not just what happened.
                 </p>
               </CardContent>
             </Card>
@@ -51,9 +50,7 @@ export default function AboutUs() {
               </CardHeader>
               <CardContent>
                 <p className="text-muted-foreground leading-relaxed">
-                  Everything we do is designed with students in mind. From UPSC preparation materials and 
-                  government job notifications to admit cards and exam results — we provide all the resources 
-                  students need to succeed in competitive examinations.
+                  Our dedicated student coverage remains part of TheBulletinBriefs: UPSC preparation, government job notifications, admit cards, exam results, and career guidance. Readers can continue using these resources alongside our technology explainers.
                 </p>
               </CardContent>
             </Card>
@@ -71,6 +68,20 @@ export default function AboutUs() {
             </CardHeader>
             <CardContent>
               <div className="grid gap-6 md:grid-cols-2">
+                <div className="flex items-start gap-3">
+                  <CheckCircle className="h-5 w-5 text-green-500 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <h4 className="font-semibold mb-1">Technology & Engineering Explainers</h4>
+                    <p className="text-sm text-muted-foreground">The mechanisms behind sports technology, defence and aerospace, AI, fintech, and public digital infrastructure.</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <CheckCircle className="h-5 w-5 text-green-500 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <h4 className="font-semibold mb-1">Systems Behind the Headlines</h4>
+                    <p className="text-sm text-muted-foreground">How technology shapes politics, business, and everyday life, with an emphasis on engineering rather than headline-only news.</p>
+                  </div>
+                </div>
                 <div className="flex items-start gap-3">
                   <CheckCircle className="h-5 w-5 text-green-500 mt-0.5 flex-shrink-0" />
                   <div>
@@ -143,9 +154,7 @@ export default function AboutUs() {
             </CardHeader>
             <CardContent className="space-y-6">
               <p className="text-muted-foreground leading-relaxed">
-                TheBulletinBriefs is powered by a dedicated team of education enthusiasts, former exam toppers, 
-                and content creators committed to helping students succeed. Our team understands the challenges 
-                of competitive exam preparation and works tirelessly to provide accurate, up-to-date information.
+                Our contributors cover technology, engineering, public policy, defence systems, and education. Articles carry author bylines so readers can explore each contributor’s work. We aim to make complex subjects clear and useful, without overstating credentials.
               </p>
               
               <div className="grid gap-6 md:grid-cols-3">
@@ -155,7 +164,7 @@ export default function AboutUs() {
                   </div>
                   <h3 className="font-semibold mb-2">Quality Content</h3>
                   <p className="text-sm text-muted-foreground">
-                    Exam-focused content curated by subject matter experts and educators.
+                    Mechanism-led explainers and practical exam resources with clear author attribution.
                   </p>
                 </div>
                 
@@ -165,7 +174,7 @@ export default function AboutUs() {
                   </div>
                   <h3 className="font-semibold mb-2">Daily Updates</h3>
                   <p className="text-sm text-muted-foreground">
-                    Fresh current affairs and job notifications published daily.
+                    Technology explainers, current affairs, and exam updates reviewed before publication.
                   </p>
                 </div>
                 
@@ -175,7 +184,7 @@ export default function AboutUs() {
                   </div>
                   <h3 className="font-semibold mb-2">Career Support</h3>
                   <p className="text-sm text-muted-foreground">
-                    Comprehensive guidance from exam prep to job placement.
+                    Practical exam preparation and career information for students and job seekers.
                   </p>
                 </div>
               </div>

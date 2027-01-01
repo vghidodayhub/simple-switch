@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { FileText, Calendar, Eye, ArrowRight, Shield } from 'lucide-react';
 import { AdvancedSEOHead } from '@/components/seo/advanced-seo-head';
 import { FloatingTranslationButton } from '@/components/public/floating-translation-button';
+import { SITE_TITLE, SITE_DESCRIPTION, SITE_SOCIAL_PROFILES } from '@/lib/site-identity';
 const Index = () => {
   const organizationSchema = {
     "@context": "https://schema.org",
@@ -12,18 +13,15 @@ const Index = () => {
     "name": "TheBulletinBriefs",
     "url": "https://www.thebulletinbriefs.in",
     "logo": "https://www.thebulletinbriefs.in/logo.png",
-    "description": "Professional news and content management platform delivering breaking news, current affairs, and educational content",
-    "sameAs": [
-      "https://twitter.com/thebulletinbriefs",
-      "https://facebook.com/thebulletinbriefs"
-    ]
+    "description": SITE_DESCRIPTION,
+    "sameAs": SITE_SOCIAL_PROFILES
   };
 
   return (
     <>
       <AdvancedSEOHead
-        title="TheBulletinBriefs - Latest News, Current Affairs & Educational Content"
-        description="Stay updated with breaking news, current affairs, government exam updates, and educational resources. Your trusted source for quality journalism and information."
+        title={SITE_TITLE}
+        description={SITE_DESCRIPTION}
         canonical="https://www.thebulletinbriefs.in"
         image="https://www.thebulletinbriefs.in/og-image.jpg"
         type="website"

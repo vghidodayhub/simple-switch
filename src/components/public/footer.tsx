@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Separator } from '@/components/ui/separator';
 import { NewsletterSignup } from './newsletter-signup';
 import { Facebook, Twitter, Instagram, Youtube, Mail, Phone, MapPin } from 'lucide-react';
+import { SITE_TAGLINE, SITE_DESCRIPTION } from '@/lib/site-identity';
 
 const socialLinks = [
   { name: 'Facebook', icon: Facebook, href: 'https://www.facebook.com/profile.php?id=61580246143943' },
@@ -71,11 +72,11 @@ export function Footer() {
               />
               <div className="flex flex-col">
                 <span className="font-bold text-xl">TheBulletinBriefs</span>
-                <span className="text-xs text-primary font-medium">India's Student News Portal</span>
+                <span className="text-xs text-primary font-medium">{SITE_TAGLINE}</span>
               </div>
             </Link>
             <p className="text-sm text-muted-foreground">
-              India's leading student news platform dedicated to helping students and job aspirants with UPSC preparation, government job notifications, education news, exam results, scholarship updates, and career guidance.
+              {SITE_DESCRIPTION}
             </p>
             <div className="space-y-2 text-sm text-muted-foreground">
               <div className="flex items-center gap-2">
