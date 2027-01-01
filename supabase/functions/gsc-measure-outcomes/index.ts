@@ -6,12 +6,9 @@
  * Runs daily via cron; also callable by an admin from the UI.
  */
 import { createClient } from 'npm:@supabase/supabase-js@2';
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { requireAdmin, HttpError } from '../_shared/corpus-auth.ts';
+import { gscHeaders, resolveGscProperty } from '../_shared/gsc-connection.ts';
 
 const GATEWAY = 'https://connector-gateway.lovable.dev/google_search_console';
 const DEFAULT_SITE = 'https://www.thebulletinbriefs.in/';
@@ -28,18 +25,11 @@ function shift(from: Date, days: number) {
 }
 
 async function gscQuery(siteUrl: string, body: unknown) {
-  const lovableKey = Deno.env.get('LOVABLE_API_KEY');
-  const connKey = Deno.env.get('GOOGLE_SEARCH_CONSOLE_API_KEY');
-  if (!lovableKey || !connKey) throw new Error('GSC connector not configured');
   const res = await fetch(
     `${GATEWAY}/webmasters/v3/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`,
     {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${lovableKey}`,
-        'X-Connection-Api-Key': connKey,
-        'Content-Type': 'application/json',
-      },
+      headers: await gscHeaders(),
       body: JSON.stringify(body),
     },
   );
@@ -97,11 +87,13 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
   try {
+    await requireAdmin(req);
     const admin = createClient(
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     );
-    const siteUrl = DEFAULT_SITE;
+    const { data: configured } = await admin.from('gsc_config').select('site_url').limit(1).maybeSingle();
+    const siteUrl = await resolveGscProperty(DEFAULT_SITE, configured?.site_url);
 
     const { data: rows, error } = await admin
       .from('gsc_implemented_recommendations')
@@ -184,7 +176,7 @@ Deno.serve(async (req) => {
   } catch (e) {
     console.error('gsc-measure-outcomes error', e);
     return new Response(JSON.stringify({ error: (e as Error).message }), {
-      status: 500,
+      status: e instanceof HttpError ? e.status : 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }

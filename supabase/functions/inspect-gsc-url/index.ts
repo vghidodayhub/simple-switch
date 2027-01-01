@@ -1,10 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0'
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { requireAdmin, HttpError } from '../_shared/corpus-auth.ts';
+import { gscHeaders, resolveGscProperty } from '../_shared/gsc-connection.ts';
 
 const GATEWAY = 'https://connector-gateway.lovable.dev/google_search_console';
 const GSC_API_URL = `${GATEWAY}/v1/urlInspection/index:inspect`;
@@ -12,15 +10,8 @@ const DEFAULT_SITE = 'https://www.thebulletinbriefs.in/';
 
 // Auth now goes through the Lovable connector gateway (the old gsc_config OAuth
 // tokens were never populated, which made this function a silent no-op).
-function gatewayHeaders() {
-  const lovableKey = Deno.env.get('LOVABLE_API_KEY');
-  const connKey = Deno.env.get('GOOGLE_SEARCH_CONSOLE_API_KEY');
-  if (!lovableKey || !connKey) return null;
-  return {
-    'Authorization': `Bearer ${lovableKey}`,
-    'X-Connection-Api-Key': connKey,
-    'Content-Type': 'application/json',
-  };
+async function gatewayHeaders() {
+  return await gscHeaders();
 }
 
 serve(async (req) => {
@@ -29,6 +20,7 @@ serve(async (req) => {
   }
 
   try {
+    await requireAdmin(req);
     const { url, triggerBatch } = await req.json();
     
     const supabaseClient = createClient(
@@ -36,7 +28,7 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
     );
 
-    const headers = gatewayHeaders();
+    const headers = await gatewayHeaders();
     if (!headers) {
       console.log('GSC connector not linked. Skipping external verification.');
       return new Response(JSON.stringify({
@@ -53,7 +45,7 @@ serve(async (req) => {
       .select('site_url')
       .eq('is_active', true)
       .maybeSingle();
-    const siteUrl = gscConfig?.site_url || DEFAULT_SITE;
+    const siteUrl = await resolveGscProperty(DEFAULT_SITE, gscConfig?.site_url);
 
     let urlsToInspect: any[] = [];
 
@@ -103,6 +95,11 @@ serve(async (req) => {
         if (!inspectionResponse.ok) {
           const errorText = await inspectionResponse.text();
           console.error(`GSC API error for ${item.url}:`, errorText);
+          if ([401, 403, 429].includes(inspectionResponse.status)) {
+            return new Response(JSON.stringify({ error: `GSC ${inspectionResponse.status}: ${errorText}` }), {
+              status: inspectionResponse.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            });
+          }
           
           // Update retry count
           if (item.id) {
@@ -185,7 +182,7 @@ serve(async (req) => {
       error: 'Failed to inspect URLs with GSC',
       details: error instanceof Error ? error.message : 'Unknown error'
     }), {
-      status: 500,
+      status: error instanceof HttpError ? error.status : 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }

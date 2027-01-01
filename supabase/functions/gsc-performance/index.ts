@@ -1,10 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { gscHeaders, resolveGscProperty, GscSelectionRequired } from '../_shared/gsc-connection.ts';
 
 const GATEWAY = 'https://connector-gateway.lovable.dev/google_search_console';
 const DEFAULT_SITE = 'https://www.thebulletinbriefs.in/';
@@ -31,18 +27,10 @@ function resolveWindow(windowDays: number) {
 }
 
 async function gscQuery(siteUrl: string, body: any) {
-  const lovableKey = Deno.env.get('LOVABLE_API_KEY');
-  const connKey = Deno.env.get('GOOGLE_SEARCH_CONSOLE_API_KEY');
-  if (!lovableKey || !connKey) throw new Error('GSC connector not configured');
-
   const url = `${GATEWAY}/webmasters/v3/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`;
   const res = await fetch(url, {
     method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${lovableKey}`,
-      'X-Connection-Api-Key': connKey,
-      'Content-Type': 'application/json',
-    },
+    headers: await gscHeaders(),
     body: JSON.stringify(body),
   });
   const text = await res.text();
@@ -52,16 +40,9 @@ async function gscQuery(siteUrl: string, body: any) {
 
 // URL Inspection through the same connector gateway used for search analytics.
 async function gscInspect(siteUrl: string, inspectionUrl: string) {
-  const lovableKey = Deno.env.get('LOVABLE_API_KEY');
-  const connKey = Deno.env.get('GOOGLE_SEARCH_CONSOLE_API_KEY');
-  if (!lovableKey || !connKey) throw new Error('GSC connector not configured');
   const res = await fetch(`${GATEWAY}/v1/urlInspection/index:inspect`, {
     method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${lovableKey}`,
-      'X-Connection-Api-Key': connKey,
-      'Content-Type': 'application/json',
-    },
+    headers: await gscHeaders(),
     body: JSON.stringify({ inspectionUrl, siteUrl }),
   });
   const text = await res.text();
@@ -159,7 +140,18 @@ Deno.serve(async (req) => {
       const { data: cfg } = await admin.from('gsc_config').select('site_url').limit(1).maybeSingle();
       site = cfg?.site_url || DEFAULT_SITE;
     }
-    if (!site!.endsWith('/')) site = site + '/';
+    if (action !== 'internal-links') {
+      const { data: configured } = await admin.from('gsc_config').select('id, site_url').limit(1).maybeSingle();
+      site = await resolveGscProperty(DEFAULT_SITE, typeof siteUrl === 'string' ? siteUrl : configured?.site_url);
+      if (action === 'select-property') {
+        if (typeof siteUrl !== 'string') throw new Error('Choose a Search Console property.');
+        const result = configured
+          ? await admin.from('gsc_config').update({ site_url: site }).eq('id', configured.id)
+          : await admin.from('gsc_config').insert({ site_url: site, is_active: true });
+        if (result.error) throw result.error;
+        return new Response(JSON.stringify({ success: true, siteUrl: site }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      }
+    }
 
     // cache
     const cacheKey = `${action}:${W.days}d:${site}`;
@@ -479,6 +471,9 @@ Deno.serve(async (req) => {
 
     return new Response(JSON.stringify({ cached: false, ...payload }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
   } catch (e: any) {
+    if (e instanceof GscSelectionRequired) {
+      return new Response(JSON.stringify({ status: 'selection_required', candidates: e.candidates }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
     console.error('gsc-performance error', e);
     return new Response(JSON.stringify({ error: e.message || String(e) }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
   }

@@ -36,12 +36,17 @@ async function getFunctionErrorMessage(error: any) {
   return error?.message || 'Request failed';
 }
 
+class GscSelectionRequired extends Error {
+  constructor(public candidates: string[]) { super('Choose a verified Search Console property to load your data.'); }
+}
+
 async function callGSC(action: string, extra: Record<string, any> = {}) {
   const { data, error } = await supabase.functions.invoke('gsc-performance', { body: { action, ...extra } });
   if (error) {
     throw new Error(await getFunctionErrorMessage(error));
   }
   if (data?.error) throw new Error(data.error);
+  if (data?.status === 'selection_required') throw new GscSelectionRequired(data.candidates);
   return data;
 }
 
@@ -365,6 +370,21 @@ export default function AdminPerformanceInsights() {
         <Card className="border-destructive">
           <CardContent className="p-4 text-sm text-destructive">
             Failed to load GSC data: {(anyError.error as Error).message}.
+            {anyError.error instanceof GscSelectionRequired && (
+              <Select onValueChange={async (siteUrl) => {
+                try {
+                  await callGSC('select-property', { siteUrl });
+                  await qc.invalidateQueries({ queryKey: ['gsc'] });
+                } catch (error) { toast.error((error as Error).message); }
+              }}>
+                <SelectTrigger aria-label="Search Console property" className="mt-3">
+                  <SelectValue placeholder="Choose a verified property" />
+                </SelectTrigger>
+                <SelectContent>
+                  {anyError.error.candidates.map(site => <SelectItem key={site} value={site}>{site}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            )}
           </CardContent>
         </Card>
       )}
