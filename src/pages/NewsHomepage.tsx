@@ -1,5 +1,5 @@
 import { useState, lazy, Suspense, memo } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useInView } from "react-intersection-observer";
 import { Navbar } from "@/components/public/navbar";
 import { FeaturedArticles } from '@/components/public/featured-articles';
@@ -14,9 +14,6 @@ import { useAuth } from '@/hooks/use-auth';
 import { Search, Crown, Play, Home, TrendingUp } from 'lucide-react';
 import { useTranslation } from '@/contexts/TranslationContext';
 import { HeroCarousel } from '@/components/public/hero-carousel';
-import { QuickAccessCards } from '@/components/public/quick-access-cards';
-import { ExamBriefsStrip } from '@/components/exambriefs/ExamBriefsStrip';
-import { MobileExamPrepCta } from '@/components/exambriefs/MobileExamPrepCta';
 import { TechHubCards } from '@/components/public/tech-hub-cards';
 import { Web3Spotlight } from '@/components/public/web3-spotlight';
 
@@ -32,6 +29,7 @@ const SearchDialog = lazy(() => import('@/components/public/search-dialog').then
 const NotificationBell = lazy(() => import('@/components/public/notification-bell').then(module => ({ default: module.NotificationBell })));
 const PremiumArticleList = lazy(() => import('@/components/monetization/premium-article-list').then(module => ({ default: module.PremiumArticleList })));
 
+const EXCLUDED_SLUGS = new Set(['web3forindia', 'upscbriefs', 'education', 'jobs']);
 
 // Lightweight loading skeletons
 const SectionSkeleton = memo(() => (
@@ -63,7 +61,7 @@ export default function NewsHomepage() {
   const [selectedCategory, setSelectedCategory] = useState<string | undefined>();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("for-you");
-  
+
   const { user } = useAuth();
   const { data: categories } = useCategories();
   const { currentLanguage } = useTranslation();
@@ -72,11 +70,10 @@ export default function NewsHomepage() {
   const { ref: videosRef, inView: videosInView } = useInView({ triggerOnce: true, rootMargin: '200px' });
   const { ref: storiesRef, inView: storiesInView } = useInView({ triggerOnce: true, rootMargin: '200px' });
   const { ref: categoriesRef, inView: categoriesInView } = useInView({ triggerOnce: true, rootMargin: '200px' });
-  
 
   return (
     <>
-      <SEOHead 
+      <SEOHead
         title={SITE_TITLE}
         description={SITE_DESCRIPTION}
         canonicalUrl="https://www.thebulletinbriefs.in/"
@@ -85,15 +82,15 @@ export default function NewsHomepage() {
           generateWebSiteStructuredData()
         ]}
       />
-      
+
       <div className="min-h-screen bg-background overflow-x-hidden" style={{ touchAction: 'pan-y pinch-zoom' }}>
         {/* Fixed Navbar */}
         <div className="sticky top-0 z-50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b">
           <Navbar />
-          
+
           {/* Breaking News Bar */}
           <BreakingNews />
-          
+
           {/* Secondary Navigation */}
           <div className="border-b bg-card">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -107,10 +104,9 @@ export default function NewsHomepage() {
                   >
                     All
                   </Button>
-                  {categories?.filter(category => 
-                    !category.name.startsWith('Jobs/') && 
-                    category.slug !== 'web3forindia' && 
-                    category.slug !== 'upscbriefs' &&
+                  {categories?.filter(category =>
+                    !category.name.startsWith('Jobs/') &&
+                    !EXCLUDED_SLUGS.has(category.slug.toLowerCase()) &&
                     !category.name.toLowerCase().includes('upsc') &&
                     !category.parent_id
                   ).map((category) => (
@@ -122,7 +118,7 @@ export default function NewsHomepage() {
                         setSelectedCategory(category.slug);
                         setActiveTab("browse");
                         setTimeout(() => {
-                          document.querySelector('.article-grid-section')?.scrollIntoView({ 
+                          document.querySelector('.article-grid-section')?.scrollIntoView({
                             behavior: 'smooth',
                             block: 'start'
                           });
@@ -134,7 +130,7 @@ export default function NewsHomepage() {
                     </Button>
                   ))}
                 </div>
-                
+
                 <div className="flex items-center gap-2 ml-4">
                   <Button
                     variant="outline"
@@ -159,30 +155,23 @@ export default function NewsHomepage() {
             </div>
           </div>
         </div>
-        
+
         {currentLanguage !== 'en' && (
           <div className="bg-primary/10 text-primary text-center py-1 text-sm" data-no-translate>
             Translated via AI
           </div>
         )}
-        
+
         <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Animated Hero Carousel - News focused for SEO */}
+          {/* Animated Hero Carousel - Tech & Systems Explainers */}
           <section className="py-6">
             <HeroCarousel />
           </section>
 
-          {/* Mobile-first ExamBriefs discovery */}
-          <MobileExamPrepCta />
-          <div className="sm:hidden">
-            <ExamBriefsStrip />
-          </div>
-
           <Separator className="my-8" />
 
-
           {/* Featured Articles Section */}
-          <section className="py-4 sm:py-6 lg:py-8 hero-section">
+          <section id="featured" className="py-4 sm:py-6 lg:py-8 hero-section">
             <h2 className="text-2xl font-bold mb-6 flex items-center gap-2">
               <TrendingUp className="h-6 w-6 text-primary" />
               Featured Stories
@@ -192,7 +181,9 @@ export default function NewsHomepage() {
 
           <Separator className="my-8" />
 
-          <TechHubCards />
+          <div id="tech-hub">
+            <TechHubCards />
+          </div>
 
           <Web3Spotlight />
 
@@ -225,12 +216,12 @@ export default function NewsHomepage() {
                 <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
                   <div className="lg:col-span-3 space-y-8">
                     <Suspense fallback={<Skeleton className="h-12 w-full" />}>
-                      <CategoryFilter 
+                      <CategoryFilter
                         activeCategory={selectedCategory}
                         onCategoryChange={setSelectedCategory}
                       />
                     </Suspense>
-                    
+
                     <Suspense fallback={<SectionSkeleton />}>
                       <ArticleGrid categorySlug={selectedCategory} />
                     </Suspense>
@@ -273,20 +264,6 @@ export default function NewsHomepage() {
               </Suspense>
             )}
           </section>
-
-          <Separator className="my-12" />
-
-          {/* ExamBriefs discovery strip (mobile version shown near the top) */}
-          <div className="hidden sm:block">
-            <ExamBriefsStrip />
-          </div>
-
-
-          <Separator className="my-12" />
-
-          {/* Quick Access Cards for Students - Bottom of page */}
-          <QuickAccessCards />
-
         </main>
 
         {/* Footer - Lazy loaded for better performance */}
