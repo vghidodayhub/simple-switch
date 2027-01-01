@@ -3,11 +3,18 @@ import { ArticleCard } from './article-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 
+const EXCLUDED_SLUGS = new Set(['upscbriefs', 'education', 'jobs']);
+
 export function FeaturedArticles() {
-  const { data: rawData, isLoading, error, refetch } = useArticles(undefined, 1, 4, undefined, true);
-  // Only stories with a real photo appear here; image-less tech guides live in the Tech Hub cards.
+  const { data: rawData, isLoading, error, refetch } = useArticles(undefined, 1, 16, undefined, true);
+  // Only non-exam stories with a real photo appear here; image-less tech guides live in the Tech Hub cards.
   const featuredData = rawData
-    ? { ...rawData, articles: rawData.articles.filter((a) => !!a.image_url).slice(0, 4) }
+    ? {
+        ...rawData,
+        articles: rawData.articles
+          .filter((a) => !!a.image_url && !EXCLUDED_SLUGS.has(a.categories?.slug?.toLowerCase() ?? ''))
+          .slice(0, 4),
+      }
     : rawData;
 
   if (isLoading) {
