@@ -8,24 +8,16 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ChevronDown } from "lucide-react";
-import { Link } from "react-router-dom";
 
 interface CategoryFilterProps {
   activeCategory?: string;
   onCategoryChange: (category?: string) => void;
 }
 
+const EXCLUDED_SLUGS = new Set(["web3forindia", "upscbriefs", "education", "jobs"]);
+
 export function CategoryFilter({ activeCategory, onCategoryChange }: CategoryFilterProps) {
   const { data: categories, isLoading } = useCategories();
-
-  const jobsLinks = [
-    { label: "Admit Cards", slug: "jobs-admit-cards" },
-    { label: "Results", slug: "jobs-results" },
-    { label: "Syllabus", slug: "jobs-syllabus" },
-    { label: "Previous Year Papers", slug: "jobs-previous-year-papers" },
-  ];
-
-  const isJobsActive = jobsLinks.some(link => activeCategory === link.slug);
 
   if (isLoading) {
     return (
@@ -49,11 +41,15 @@ export function CategoryFilter({ activeCategory, onCategoryChange }: CategoryFil
       >
         All
       </Button>
-      {categories?.filter(category => !category.name.startsWith('Jobs/') && category.slug !== 'web3forindia').map((category) => {
+      {categories?.filter(category =>
+        !category.name.startsWith("Jobs/") &&
+        !EXCLUDED_SLUGS.has(category.slug.toLowerCase()) &&
+        !category.name.toLowerCase().includes("upsc")
+      ).map((category) => {
         const hasSubcategories = category.subcategories && category.subcategories.length > 0;
-        const isActive = activeCategory === category.slug || 
+        const isActive = activeCategory === category.slug ||
           (hasSubcategories && category.subcategories?.some(sub => sub.slug === activeCategory));
-        
+
         if (hasSubcategories) {
           return (
             <DropdownMenu key={category.id}>
@@ -82,7 +78,7 @@ export function CategoryFilter({ activeCategory, onCategoryChange }: CategoryFil
             </DropdownMenu>
           );
         }
-        
+
         return (
           <Button
             key={category.id}
@@ -97,28 +93,6 @@ export function CategoryFilter({ activeCategory, onCategoryChange }: CategoryFil
           </Button>
         );
       })}
-      
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant={isJobsActive ? "default" : "outline"}
-            className={cn(
-              "transition-all duration-200",
-              isJobsActive && "bg-gradient-primary text-primary-foreground"
-            )}
-          >
-            Jobs
-            <ChevronDown className="ml-1 h-3 w-3" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="z-50 w-56 bg-background border border-border shadow-md">
-          {jobsLinks.map((link) => (
-            <DropdownMenuItem key={link.slug} onClick={() => onCategoryChange(link.slug)}>
-              {link.label}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
     </div>
   );
 }
