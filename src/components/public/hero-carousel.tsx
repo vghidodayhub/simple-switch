@@ -15,10 +15,10 @@ import { cn } from "@/lib/utils";
 const slides = [
   {
     id: 1,
-    badge: "India's #1 Student News Portal",
+    badge: "Technology, Engineering & Systems",
     headline: "The Bulletin Briefs",
-    highlight: "India's Leading Student News Platform",
-    description: "Get the latest UPSC preparation tips, government job notifications, education news, exam results, and career guidance.",
+    highlight: "How Modern Systems Actually Work",
+    description: "Explore the technology and engineering behind sports, defence, business and public systems — alongside UPSC preparation, exam resources, and government job updates.",
     cta: { text: "Browse Latest", link: "#featured", icon: Newspaper },
     gradient: "from-primary via-primary/90 to-primary/70",
   },
