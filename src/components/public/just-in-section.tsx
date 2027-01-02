@@ -4,10 +4,28 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Clock } from 'lucide-react';
 
-const EXCLUDED_SLUGS = new Set(['upscbriefs', 'education', 'jobs']);
+const EXCLUDED_SLUGS = new Set([
+  // Parents
+  'upscbriefs',
+  'education',
+  'jobs',
+  'web3forindia',
+  // Jobs child categories
+  'admit-cards',
+  'exam-updates',
+  'government-jobs',
+  'previous-year-papers',
+  'private-jobs',
+  'results',
+  // Education child categories
+  'college',
+  'exams',
+  'scholarships',
+  'school',
+]);
 
 export function JustInSection() {
-  const { data: latestData, isLoading } = useArticles(undefined, 1, 15);
+  const { data: latestData, isLoading } = useArticles(undefined, 1, 30);
   const visibleArticles = (latestData?.articles ?? []).filter(
     (a) => !EXCLUDED_SLUGS.has(a.categories?.slug?.toLowerCase() ?? '')
   );
