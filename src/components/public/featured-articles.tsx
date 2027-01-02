@@ -3,10 +3,28 @@ import { ArticleCard } from './article-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 
-const EXCLUDED_SLUGS = new Set(['upscbriefs', 'education', 'jobs']);
+const EXCLUDED_SLUGS = new Set([
+  // Parents
+  'upscbriefs',
+  'education',
+  'jobs',
+  'web3forindia',
+  // Jobs child categories
+  'admit-cards',
+  'exam-updates',
+  'government-jobs',
+  'previous-year-papers',
+  'private-jobs',
+  'results',
+  // Education child categories
+  'college',
+  'exams',
+  'scholarships',
+  'school',
+]);
 
 export function FeaturedArticles() {
-  const { data: rawData, isLoading, error, refetch } = useArticles(undefined, 1, 16, undefined, true);
+  const { data: rawData, isLoading, error, refetch } = useArticles(undefined, 1, 30, undefined, true);
   // Only non-exam stories with a real photo appear here; image-less tech guides live in the Tech Hub cards.
   const featuredData = rawData
     ? {
@@ -52,18 +70,18 @@ export function FeaturedArticles() {
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       {/* Main Featured Article */}
       <div className="lg:row-span-2">
-        <ArticleCard 
-          article={mainArticle} 
-          featured 
+        <ArticleCard
+          article={mainArticle}
+          featured
         />
       </div>
-      
+
       {/* Side Articles */}
       {sideArticles.length > 0 && (
         <div className="space-y-6">
           {sideArticles.slice(0, 2).map((article) => (
-            <ArticleCard 
-              key={article.id} 
+            <ArticleCard
+              key={article.id}
               article={article}
             />
           ))}
