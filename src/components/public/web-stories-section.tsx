@@ -2,9 +2,8 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { WebStory } from '@/hooks/use-web-stories';
 import { Skeleton } from '@/components/ui/skeleton';
-import { restrictToHomepageExplainers } from '@/lib/homepage-content';
 
-const categories = ['Latest', 'Defence', 'Tech', 'Business'];
+const categories = ['Latest', 'Defence', 'Jobs', 'Tech', 'Global', 'Business'];
 
 export function WebStoriesSection() {
   const [stories, setStories] = useState<WebStory[]>([]);
@@ -18,20 +17,10 @@ export function WebStoriesSection() {
   const fetchStories = async () => {
     setLoading(true);
     try {
-      const { query: eligibleQuery } = await restrictToHomepageExplainers(
-        supabase.from('articles').select('id').eq('published', true)
-      );
-      const { data: eligible, error: articleError } = await eligibleQuery;
-      if (articleError) throw articleError;
-      if (!eligible?.length) {
-        setStories([]);
-        return;
-      }
       let query = supabase
         .from('web_stories' as any)
         .select('*')
         .eq('status', 'published')
-        .in('source_article_id', eligible.map(article => article.id))
         .order('created_at', { ascending: false })
         .limit(10);
 
@@ -44,7 +33,6 @@ export function WebStoriesSection() {
       if (error) throw error;
       setStories((data || []) as unknown as WebStory[]);
     } catch (error) {
-      setStories([]);
       console.error('Error fetching web stories:', error);
     } finally {
       setLoading(false);
