@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { restrictToHomepageExplainers } from '@/lib/homepage-content';
 
 interface Item { id: string; title: string; slug: string; catSlug: string }
 
@@ -16,13 +17,15 @@ export function Web3Spotlight() {
       const { data: subs } = await supabase.from("categories").select("id, slug").eq("parent_id", root.id);
       const map = new Map((subs ?? []).map((s) => [s.id, s.slug]));
       if (!map.size) return [];
-      const { data: arts } = await supabase
+      const { query } = await restrictToHomepageExplainers(supabase
         .from("articles")
         .select("id, title, slug, category_id")
         .eq("published", true)
         .in("category_id", [...map.keys()])
         .order("published_at", { ascending: false })
-        .limit(6);
+        .limit(6));
+      const { data: arts, error } = await query;
+      if (error) throw error;
       return (arts ?? []).map((a) => ({ id: a.id, title: a.title, slug: a.slug, catSlug: map.get(a.category_id as string)! }));
     },
   });

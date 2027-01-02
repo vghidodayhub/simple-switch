@@ -7,7 +7,7 @@ import { Clock, GraduationCap } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 
 export function BreakingNews() {
-  const { data: latestData, isLoading } = useArticles(undefined, 1, 5);
+  const { data: latestData, isLoading } = useArticles(undefined, 1, 5, undefined, false, true);
   const [currentIndex, setCurrentIndex] = useState(0);
 
   useEffect(() => {
@@ -35,22 +35,10 @@ export function BreakingNews() {
 
   // Show placeholder when no articles
   if (!latestData?.articles || latestData.articles.length === 0) {
-    return (
-      <div className="bg-gradient-to-r from-blue-500/10 via-teal-500/10 to-green-500/10 border-y border-blue-500/20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-4 py-2 min-h-[40px]">
-            <Badge className="shrink-0 bg-gradient-to-r from-blue-600 to-teal-600 hover:from-blue-700 hover:to-teal-700 text-white border-0 flex items-center gap-1.5">
-              <GraduationCap className="h-3 w-3" />
-              STUDENT NEWS
-            </Badge>
-            <span className="text-sm text-muted-foreground">Loading latest news...</span>
-          </div>
-        </div>
-      </div>
-    );
+    return null;
   }
 
-  const currentArticle = latestData.articles[currentIndex];
+  const currentArticle = latestData.articles[currentIndex % latestData.articles.length];
 
   return (
     <div className="bg-gradient-to-r from-blue-500/10 via-teal-500/10 to-green-500/10 border-y border-blue-500/20">
@@ -58,7 +46,7 @@ export function BreakingNews() {
         <div className="flex items-center gap-4 py-2 overflow-hidden min-h-[40px]">
           <Badge className="shrink-0 bg-gradient-to-r from-blue-600 to-teal-600 hover:from-blue-700 hover:to-teal-700 text-white border-0 flex items-center gap-1.5">
             <GraduationCap className="h-3 w-3" />
-            STUDENT NEWS
+            TECH EXPLAINERS
           </Badge>
           <div className="flex-1 min-w-0">
             <Link 

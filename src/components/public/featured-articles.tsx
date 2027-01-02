@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 const EXCLUDED_SLUGS = new Set(['upscbriefs', 'education', 'jobs']);
 
 export function FeaturedArticles() {
-  const { data: rawData, isLoading, error, refetch } = useArticles(undefined, 1, 16, undefined, true);
+  const { data: rawData, isLoading, error, refetch } = useArticles(undefined, 1, 16, undefined, true, true);
   // Only non-exam stories with a real photo appear here; image-less tech guides live in the Tech Hub cards.
   const featuredData = rawData
     ? {

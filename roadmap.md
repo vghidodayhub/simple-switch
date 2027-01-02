@@ -116,3 +116,9 @@
 - [ ] Align official social profiles and preserve The Bulletin / The Bulletin Briefs aliases.
 - [ ] Move the three Search Console functions to Vault-first credentials; deploy and test.
 - [ ] Verify public pages, regression tests, and clean typecheck; commit changes.
+
+# Explainer-only homepage
+
+- [x] Apply a shared explainer-only rule before pagination across homepage feeds; block exam categories and descendants.
+- [x] Restrict homepage stories and avoid unclassified videos; preserve exam/UPSC hubs and links.
+- [x] Run regression tests (135 passed), check homepage pagination and both hubs, and commit changes.

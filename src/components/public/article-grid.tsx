@@ -6,21 +6,23 @@ import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { Article } from "@/hooks/use-articles";
 import { useQuery } from "@tanstack/react-query";
+import { restrictToHomepageExplainers } from '@/lib/homepage-content';
 
 interface ArticleGridProps {
   categorySlug?: string;
   adEligible?: boolean;
+  homepageOnly?: boolean;
 }
 
 const ARTICLES_PER_PAGE = 12;
 
-export function ArticleGrid({ categorySlug, adEligible = false }: ArticleGridProps) {
+export function ArticleGrid({ categorySlug, adEligible = false, homepageOnly = false }: ArticleGridProps) {
   const [page, setPage] = useState(1);
   const [allArticles, setAllArticles] = useState<Article[]>([]);
   const [isHydrated, setIsHydrated] = useState(false);
 
   const { data, isLoading, error, isFetching, refetch } = useQuery({
-    queryKey: ["articles-paginated", categorySlug, page],
+    queryKey: ["articles-paginated", categorySlug, page, homepageOnly],
     queryFn: async () => {
       let query = supabase
         .from("articles")
@@ -43,7 +45,7 @@ export function ArticleGrid({ categorySlug, adEligible = false }: ArticleGridPro
             color,
             description
           )
-        `)
+        `, { count: 'exact' })
         .eq("published", true)
         .order("published_at", { ascending: false });
 
@@ -66,6 +68,7 @@ export function ArticleGrid({ categorySlug, adEligible = false }: ArticleGridPro
         }
       }
 
+      if (homepageOnly) ({ query } = await restrictToHomepageExplainers(query));
       const from = (page - 1) * ARTICLES_PER_PAGE;
       const to = from + ARTICLES_PER_PAGE - 1;
       
@@ -110,7 +113,7 @@ export function ArticleGrid({ categorySlug, adEligible = false }: ArticleGridPro
   useEffect(() => {
     setPage(1);
     setAllArticles([]);
-  }, [categorySlug]);
+  }, [categorySlug, homepageOnly]);
 
   // Handle hydration to prevent layout shifts
   useEffect(() => {

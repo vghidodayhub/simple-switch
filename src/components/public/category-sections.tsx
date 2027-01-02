@@ -6,7 +6,7 @@ import { ExternalLink, Clock, Calendar } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDistanceToNow } from 'date-fns';
 
-const EXCLUDED_SLUGS = new Set(['web3forindia', 'upscbriefs', 'education', 'jobs']);
+const EXCLUDED_SLUGS = new Set(['web3forindia', 'upscbriefs', 'education', 'jobs', 'exam-updates', 'exambriefs', 'exams']);
 
 export function CategorySections() {
   const { data: categories, isLoading } = useCategories();
@@ -76,7 +76,7 @@ function CategorySection({ category, allCategories }: CategorySectionProps) {
 
   // Technology section only shows stories with a real featured image (image-less tech guides live in the Tech Hub).
   const requireImage = category.slug === 'technology';
-  const { data: articlesData, isLoading } = useArticles(category.slug, 1, 8, undefined, requireImage);
+  const { data: articlesData, isLoading } = useArticles(category.slug, 1, 8, undefined, requireImage, true);
   const articles = articlesData?.articles || [];
 
   if (isLoading) {

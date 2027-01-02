@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { restrictToHomepageExplainers } from '@/lib/homepage-content';
 
 export interface Article {
   id: string;
@@ -47,9 +48,9 @@ export interface Article {
   };
 }
 
-export const useArticles = (categorySlug?: string, page = 1, limit = 12, sortOrder?: 'oldest' | 'newest', requireImage = false) => {
+export const useArticles = (categorySlug?: string, page = 1, limit = 12, sortOrder?: 'oldest' | 'newest', requireImage = false, homepageOnly = false) => {
   return useQuery({
-    queryKey: ["articles", categorySlug, page, limit, sortOrder, requireImage],
+    queryKey: ["articles", categorySlug, page, limit, sortOrder, requireImage, homepageOnly],
     queryFn: async () => {
       // Get web3forindia and upscbriefs categories to exclude from main homepage
       const [{ data: web3Category }, { data: upscCategory }] = await Promise.all([
@@ -131,6 +132,8 @@ export const useArticles = (categorySlug?: string, page = 1, limit = 12, sortOrd
       if (requireImage) {
         query = query.not('image_url', 'is', null).neq('image_url', '');
       }
+
+      if (homepageOnly) ({ query } = await restrictToHomepageExplainers(query));
 
       const from = (page - 1) * limit;
       const to = from + limit - 1;

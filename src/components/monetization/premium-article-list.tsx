@@ -10,15 +10,17 @@ interface PremiumArticleListProps {
   categorySlug?: string;
   limit?: number;
   showGate?: boolean;
+  homepageOnly?: boolean;
 }
 
 export const PremiumArticleList = ({ 
   categorySlug, 
   limit = 6, 
-  showGate = true 
+  showGate = true,
+  homepageOnly = false
 }: PremiumArticleListProps) => {
   const navigate = useNavigate();
-  const { data, isLoading } = useArticles(categorySlug, 1, limit);
+  const { data, isLoading } = useArticles(categorySlug, 1, limit, undefined, false, homepageOnly);
   
   // For demo purposes, mark some articles as premium
   const premiumArticles = data?.articles?.map((article, index) => ({

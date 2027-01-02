@@ -7,7 +7,7 @@ import { Clock } from 'lucide-react';
 const EXCLUDED_SLUGS = new Set(['upscbriefs', 'education', 'jobs']);
 
 export function JustInSection() {
-  const { data: latestData, isLoading } = useArticles(undefined, 1, 15);
+  const { data: latestData, isLoading } = useArticles(undefined, 1, 15, undefined, false, true);
   const visibleArticles = (latestData?.articles ?? []).filter(
     (a) => !EXCLUDED_SLUGS.has(a.categories?.slug?.toLowerCase() ?? '')
   );
