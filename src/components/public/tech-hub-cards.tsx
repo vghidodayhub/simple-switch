@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Brain, Network, Cloud, Cpu, Workflow, Sparkles, Blocks, ArrowRight, LucideIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { restrictToHomepageExplainers } from '@/lib/homepage-content';
 
 interface Hub {
   slug: string;
@@ -52,15 +51,13 @@ export function TechHubCards() {
     queryKey: ["latest-tech-guides"],
     staleTime: 1000 * 60 * 10,
     queryFn: async () => {
-      const { query } = await restrictToHomepageExplainers(supabase
+      const { data } = await supabase
         .from("articles")
         .select("slug, title")
         .eq("published", true)
         .not("tech_meta", "is", null)
         .order("published_at", { ascending: false })
-        .limit(8));
-      const { data, error } = await query;
-      if (error) throw error;
+        .limit(8);
       return data ?? [];
     },
   });
