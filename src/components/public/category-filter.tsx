@@ -14,7 +14,7 @@ interface CategoryFilterProps {
   onCategoryChange: (category?: string) => void;
 }
 
-const EXCLUDED_SLUGS = new Set(["web3forindia", "upscbriefs", "education", "jobs", "exam-updates", "exambriefs", "exams"]);
+const EXCLUDED_SLUGS = new Set(["web3forindia", "upscbriefs", "education", "jobs"]);
 
 export function CategoryFilter({ activeCategory, onCategoryChange }: CategoryFilterProps) {
   const { data: categories, isLoading } = useCategories();
@@ -69,7 +69,7 @@ export function CategoryFilter({ activeCategory, onCategoryChange }: CategoryFil
                 <DropdownMenuItem onClick={() => onCategoryChange(category.slug)}>
                   All {category.name}
                 </DropdownMenuItem>
-                {category.subcategories?.filter(subcat => !EXCLUDED_SLUGS.has(subcat.slug.toLowerCase())).map((subcat) => (
+                {category.subcategories?.map((subcat) => (
                   <DropdownMenuItem key={subcat.id} onClick={() => onCategoryChange(subcat.slug)}>
                     {subcat.name}
                   </DropdownMenuItem>
