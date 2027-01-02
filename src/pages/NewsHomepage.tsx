@@ -19,6 +19,7 @@ import { Web3Spotlight } from '@/components/public/web3-spotlight';
 
 // Lazy load below-fold components for faster initial load
 const Footer = lazy(() => import('@/components/public/footer').then(module => ({ default: module.Footer })));
+const HomepageVideos = lazy(() => import('@/components/public/homepage-videos').then(module => ({ default: module.HomepageVideos })));
 const CategorySections = lazy(() => import('@/components/public/category-sections').then(module => ({ default: module.CategorySections })));
 const WebStoriesSection = lazy(() => import('@/components/public/web-stories-section').then(module => ({ default: module.WebStoriesSection })));
 const ArticleGrid = lazy(() => import('@/components/public/article-grid').then(module => ({ default: module.ArticleGrid })));
@@ -28,7 +29,7 @@ const SearchDialog = lazy(() => import('@/components/public/search-dialog').then
 const NotificationBell = lazy(() => import('@/components/public/notification-bell').then(module => ({ default: module.NotificationBell })));
 const PremiumArticleList = lazy(() => import('@/components/monetization/premium-article-list').then(module => ({ default: module.PremiumArticleList })));
 
-const EXCLUDED_SLUGS = new Set(['web3forindia', 'upscbriefs', 'education', 'jobs', 'exam-updates', 'exambriefs', 'exams']);
+const EXCLUDED_SLUGS = new Set(['web3forindia', 'upscbriefs', 'education', 'jobs']);
 
 // Lightweight loading skeletons
 const SectionSkeleton = memo(() => (
@@ -59,7 +60,7 @@ export default function NewsHomepage() {
   const navigate = useNavigate();
   const [selectedCategory, setSelectedCategory] = useState<string | undefined>();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState("browse");
+  const [activeTab, setActiveTab] = useState("for-you");
 
   const { user } = useAuth();
   const { data: categories } = useCategories();
@@ -192,6 +193,9 @@ export default function NewsHomepage() {
           <section className="py-8" ref={videosRef}>
             {/* Custom Tab Navigation */}
             <div className="flex gap-2 mb-8 max-w-md mx-auto bg-muted/50 p-1 rounded-xl">
+              <TabButton active={activeTab === "for-you"} onClick={() => setActiveTab("for-you")} icon={Play}>
+                Videos
+              </TabButton>
               <TabButton active={activeTab === "browse"} onClick={() => setActiveTab("browse")} icon={Home}>
                 Browse All
               </TabButton>
@@ -201,6 +205,11 @@ export default function NewsHomepage() {
             </div>
 
             {/* Tab Contents */}
+            {activeTab === "for-you" && videosInView && (
+              <Suspense fallback={<SectionSkeleton />}>
+                <HomepageVideos />
+              </Suspense>
+            )}
 
             {activeTab === "browse" && (
               <div className="space-y-8 article-grid-section">
@@ -214,7 +223,7 @@ export default function NewsHomepage() {
                     </Suspense>
 
                     <Suspense fallback={<SectionSkeleton />}>
-                      <ArticleGrid categorySlug={selectedCategory} homepageOnly />
+                      <ArticleGrid categorySlug={selectedCategory} />
                     </Suspense>
                   </div>
 
@@ -229,7 +238,7 @@ export default function NewsHomepage() {
 
             {activeTab === "premium" && (
               <Suspense fallback={<SectionSkeleton />}>
-                <PremiumArticleList homepageOnly />
+                <PremiumArticleList />
               </Suspense>
             )}
           </section>
